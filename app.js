@@ -166,14 +166,24 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v7');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v8');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 7</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 8</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
+const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
+document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
+const ring=(r,pc,col)=>`<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--l)" stroke-width="9"/>${pc?`<circle class="ring" cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${pc} 100" transform="rotate(-90 60 60)"/>`:''}`;
+V.d=()=>{const a=all(),pc=l=>l.length?l.filter(o=>done(o.t)).length/l.length*100:0,SU=[['Anatomy','var(--an)'],['Physiology','var(--ph)'],['Biochemistry','var(--bi)']],mon=monday(now()),c=S.cfg,td=hrs(s=>ymd(s.start)==now()),wk=hrs(s=>ymd(s.start)>=mon),last=S.act?.b??S.ses.at(-1)?.b,tg=c.sub||{};
+const tile=(h,v,l)=>`<a href="#${h}"><b>${v}</b>${l}</a>`;
+return`<h2>Your preparation</h2>${c.exam?`<p>${Math.round((new Date(c.exam)-new Date(now()))/864e5)} days to your exam</p>`:''}<section class=hero><svg viewBox="0 0 120 120">${SU.map(([n,col],i)=>ring(54-i*12,pc(a.filter(o=>o.sub==n)),col)).join('')}<text x="60" y="65" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${Math.round(pc(a))}%</text></svg><div>${SU.map(([n,col])=>`<p style="color:${col}"><b>${Math.round(pc(a.filter(o=>o.sub==n)))}%</b> ${n}</p>`).join('')}</div></section>
+<section>${bar('Today (hours)',+td.toFixed(2),c.day)}${bar('This week (hours)',+wk.toFixed(2),c.week)}${last!=null&&BLOCKS[last]?`<a href=#b${last}>Continue ${esc(BLOCKS[last].n)}</a>`:'<a href=#s>Choose a block to start</a>'}</section>
+<div class=tiles>${tile('r',a.filter(o=>due(o.t)&&due(o.t)<=now()).length,'revisions due')}${tile('k',weak().length,'weak topics')}${tile('p',S.pq.length,'PQ attempts')}${tile('w',coins().toFixed(2),'coins')}${tile('c',streak(),'day streak')}${tile('w',Math.floor(free()),'free minutes')}</div>
+<section>${chart()}</section><details><summary>All progress</summary>${bar('Topics completed',a.filter(o=>done(o.t)).length,a.length)}<p>${a.filter(o=>o.t.st==1).length} in progress, ${a.filter(o=>!done(o.t)&&!o.t.st).length} not started. ${hrs().toFixed(1)} h studied. ${a.reduce((n,o)=>n+o.t.rev.length,0)} revisions. PQs: ${acc(S.pq)}.</p>${[...new Set(a.map(o=>o.sub))].map(n=>{const l=a.filter(o=>o.sub==n);return bar(n,l.filter(o=>done(o.t)).length,l.length,`· ${hrs(s=>s.sub==n).toFixed(1)} h, ${l.filter(o=>o.t.rev.length).length} revised, PQ ${acc(S.pq.filter(p=>p.sub==n))}`)+(tg[n]>0?bar(n+' weekly target (h)',+hrs(s=>s.sub==n&&ymd(s.start)>=mon).toFixed(2),tg[n]):'')}).join('')}</details>${ranks()}${history()}${missed()}`};
+let seen;const _r8=render;render=()=>{_r8();const h=location.hash.slice(1)||'d',m=$('m');document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==(h[0]=='b'||h=='k'?'s':h)?'on':'');if(seen!==h){seen=h;m.classList.remove('in');void m.offsetWidth;m.classList.add('in')}else m.classList.remove('in')};
 idb().then(d=>{db=d;return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
