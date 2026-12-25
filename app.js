@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v8');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v9');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 8</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 9</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -185,5 +185,20 @@ return`<h2>Your preparation</h2>${c.exam?`<p>${Math.round((new Date(c.exam)-new 
 <div class=tiles>${tile('r',a.filter(o=>due(o.t)&&due(o.t)<=now()).length,'revisions due')}${tile('k',weak().length,'weak topics')}${tile('p',S.pq.length,'PQ attempts')}${tile('w',coins().toFixed(2),'coins')}${tile('c',streak(),'day streak')}${tile('w',Math.floor(free()),'free minutes')}</div>
 <section>${chart()}</section><details><summary>All progress</summary>${bar('Topics completed',a.filter(o=>done(o.t)).length,a.length)}<p>${a.filter(o=>o.t.st==1).length} in progress, ${a.filter(o=>!done(o.t)&&!o.t.st).length} not started. ${hrs().toFixed(1)} h studied. ${a.reduce((n,o)=>n+o.t.rev.length,0)} revisions. PQs: ${acc(S.pq)}.</p>${[...new Set(a.map(o=>o.sub))].map(n=>{const l=a.filter(o=>o.sub==n);return bar(n,l.filter(o=>done(o.t)).length,l.length,`· ${hrs(s=>s.sub==n).toFixed(1)} h, ${l.filter(o=>o.t.rev.length).length} revised, PQ ${acc(S.pq.filter(p=>p.sub==n))}`)+(tg[n]>0?bar(n+' weekly target (h)',+hrs(s=>s.sub==n&&ymd(s.start)>=mon).toFixed(2),tg[n]):'')}).join('')}</details>${ranks()}${history()}${missed()}`};
 let seen;const _r8=render;render=()=>{_r8();const h=location.hash.slice(1)||'d',m=$('m');document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==(h[0]=='b'||h=='k'?'s':h)?'on':'');if(seen!==h){seen=h;m.classList.remove('in');void m.offsetWidth;m.classList.add('in')}else m.classList.remove('in')};
+IC.t='M12 8v5l3 2M9 2h6M12 5a8 8 0 1 0 .1 0';IC.m=IC.x;
+document.querySelectorAll('nav a').forEach(a=>{a.querySelector('svg')?.remove();a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`)});
+const part=()=>el(S.act)%36e5/36e3;
+V.t=()=>{const a=S.act;return`<div class=focus><h2>Focus</h2>${a?`<p>${esc(BLOCKS[a.b].n)}<br>${a.sub}</p>`:`<select id=pick style="width:100%">${BLOCKS.flatMap((x,b)=>[...new Set(x.t.map(p=>p[0]))].map(s=>`<option value="${b}|${s}">${esc(x.n)} (${s})</option>`)).join('')}</select>`}
+<svg viewBox="0 0 120 120">${ring(52,0)}<circle id=arc cx="60" cy="60" r="52" fill="none" stroke="var(--a)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${a?part():0} 100" transform="rotate(-90 60 60)"/><text id=big x="60" y="64" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">${hms(el(a))}</text><text x="60" y="80" text-anchor="middle" font-size="7" fill="currentColor">ring fills each hour = 1 coin</text></svg>
+${a?`<button class=play onclick="pause()">${a.run?'Pause':'Resume'}</button> ${btn('Stop and save','stop()')}`:`<button class=play onclick="start(+$('pick').value.split('|')[0],$('pick').value.split('|')[1])">Start</button>`}</div>`};
+V.m=()=>'<h2>More</h2><div class=menu>'+[['p','Past questions'],['c','Calendar and progress'],['w','Rewards'],['k','Weak topics'],['x','Settings and backups']].map(([h,l])=>`<a href=#${h}>${l}</a>`).join('')+'</div>';
+let tab=0,tabFor;
+function tabs(m,h){if(tabFor!==h){tabFor=h;tab=0}let cur=-1;[...m.children].forEach(e=>{const t=(e.tagName=='H3'?e.textContent:e.tagName=='DETAILS'?e.querySelector('summary').textContent:'');if(t)cur=/PQ|Past/.test(t)?1:/session|target|Edit|Reset/i.test(t)?2:0;if(cur>=0)e.hidden=cur!=tab});
+m.querySelector('h3')?.insertAdjacentHTML('beforebegin',`<div class=tabs>${['Topics','PQs','More'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};render()">${n}</button>`).join('')}</div>`)}
+const _r9=render;render=()=>{_r9();if(!S.cfg.skin){save(s=>{s.cfg.skin=1;s.cfg.light=true});return}const h=location.hash.slice(1)||'d',m=$('m');
+const on=h[0]=='b'?'s':'pcwkx'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
+if(h=='t')$('bar').innerHTML='';if(h[0]=='b')tabs(m,h);
+if(h=='d'){const s=m.querySelectorAll('section');s[1]?.classList.add('cont');s[2]?.classList.add('dark')}};
+setInterval(()=>{if(S?.act&&$('big')&&$('arc')){$('big').textContent=hms(el(S.act));$('arc').setAttribute('stroke-dasharray',part()+' 100')}},1000);
 idb().then(d=>{db=d;return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
