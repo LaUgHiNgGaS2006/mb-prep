@@ -95,7 +95,7 @@ li('Revisions done',a.filter(o=>o.t.rev.some(r=>r.d==CD)).map(o=>esc(o.name)))+
 li('Revisions due',a.filter(o=>due(o.t)==CD).map(o=>esc(o.name)))+
 li('PQ attempts',S.pq.filter(p=>p.d==CD).map(p=>`${p.sub} ${p.type}: ${acc([p])}`))};
 V.r=()=>{const a=all(),l=a.filter(o=>due(o.t)&&(!F.sub||o.sub==F.sub)&&(F.b===''||o.b==F.b)&&(F.st===''||o.t.rev.length+1==F.st)&&(!F.d||due(o.t)==F.d)&&o.name.toLowerCase().includes(F.q.toLowerCase())).sort((x,y)=>due(x.t).localeCompare(due(y.t)));
-const sel=(k,label,opts)=>`<select style="width:100%" onchange="F.${k}=this.value;render()"><option value="">${label}</option>${opts.map(([v,t])=>`<option value="${v}" ${String(F[k])==v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const sel=(k,label,opts)=>`<select style="width:100%" onchange="F.${k}=this.value;render()"><option value="">${label}</option>${opts.map(([v,t])=>`<option value="${v}" ${String(F[k])===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const g=(h,f)=>{const x=l.filter(o=>f(due(o.t)));return`<details ${h!='Upcoming'?'open':''}><summary>${h} (${x.length})</summary>${x.map(row).join('')}</details>`};
 const hist=a.flatMap(o=>o.t.rev.map((r,i)=>[r.d,`${r.d}: ${esc(o.name)}, revision ${i+1}, ${r.min} min ${esc(r.note)}`])).sort().reverse();
 return`<h2>Revision centre</h2><details><summary>Filters</summary>${sel('sub','All subjects',[...new Set(a.map(o=>o.sub))].map(x=>[x,x]))}${sel('b','All blocks',BLOCKS.map((x,i)=>[i,x.n]))}${sel('st','All stages',S.cfg.int.map((_,i)=>[i+1,'Revision '+(i+1)]))}<input placeholder=Topic value="${esc(F.q)}" onchange="F.q=this.value;render()"> <input type=date value="${F.d}" onchange="F.d=this.value;render()"></details>`+g('Overdue',d=>d<now())+g('Due today',d=>d==now())+g('Upcoming',d=>d>now())+`<h3>Completed (${hist.length})</h3>`+hist.map(x=>`<div>${x[1]}</div>`).join('')};
@@ -135,7 +135,7 @@ return`<details><summary>Daily history</summary>${list(days,d=>`<div>${d}: ${day
 const _d2=V.d;V.d=()=>_d2().replace('</h2>',`</h2><p>${S.act?`<a href=#b${S.act.b}>Resume active session</a><br>`:''}<a href=#r>Today's revisions (${all().filter(o=>due(o.t)&&due(o.t)<=now()).length})</a><br><a href=#p>Outstanding PQs</a><br><a href=#k>Weak topics (${weak().length})</a><br><a href=#w>Rewards: ${coins().toFixed(2)} coins</a></p>`)+ranks()+history();
 let G={sub:'',st:'',sort:''};
 V.s=()=>{const a=all(),on=q||G.sub||G.st!==''||G.sort;
-const sel=(k,l,o)=>`<select onchange="G.${k}=this.value;render()"><option value="">${l}</option>${o.map(([v,t])=>`<option value="${v}" ${String(G[k])==v?'selected':''}>${t}</option>`).join('')}</select> `;
+const sel=(k,l,o)=>`<select onchange="G.${k}=this.value;render()"><option value="">${l}</option>${o.map(([v,t])=>`<option value="${v}" ${String(G[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select> `;
 let h=`<h2>Study blocks</h2><input placeholder="Search topics or blocks" value="${esc(q)}" onchange="q=this.value;render()"><br>`+sel('sub','All subjects',[...new Set(a.map(o=>o.sub))].map(x=>[x,x]))+sel('st','Any status',ST.map((x,i)=>[i,x]))+sel('sort','Block order',[['name','A to Z'],['status','By status']]);
 if(on){const l=a.filter(o=>(!G.sub||o.sub==G.sub)&&(G.st===''||o.t.st==G.st)&&(o.name+o.sub+BLOCKS[o.b].n).toLowerCase().includes(q.toLowerCase()));if(G.sort=='name')l.sort((x,y)=>x.name.localeCompare(y.name));if(G.sort=='status')l.sort((x,y)=>y.t.st-x.t.st);h+=`<p>${l.length} topics</p>`+l.map(o=>`<p><a href=#b${o.b}>${esc(o.name)}</a><br><small>${o.sub}, ${ST[o.t.st]}</small></p>`).join('')}
 else h+=BLOCKS.map((x,b)=>{const t=a.filter(o=>o.b==b);return bar(`<a href=#b${b}>${esc(x.n)}</a>`,t.filter(o=>done(o.t)).length,t.length,`· ${hrs(s=>s.b==b).toFixed(1)} h`)}).join('');return h+'<p>'+btn('Add block','addB()')+'</p>'};
@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v9');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v10');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 9</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 10</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -200,5 +200,11 @@ const on=h[0]=='b'?'s':'pcwkx'.includes(h)?'m':h;document.querySelectorAll('nav 
 if(h=='t')$('bar').innerHTML='';if(h[0]=='b')tabs(m,h);
 if(h=='d'){const s=m.querySelectorAll('section');s[1]?.classList.add('cont');s[2]?.classList.add('dark')}};
 setInterval(()=>{if(S?.act&&$('big')&&$('arc')){$('big').textContent=hms(el(S.act));$('arc').setAttribute('stroke-dasharray',part()+' 100')}},1000);
+const EM=['❤️','🫁','🍽️','🧪','💧','🤰','🧠','👁️','🩸','⚖️','🦴','🖐️','🧬','⚗️','🍞','🥑','🥚','🧬','⚡','🥗','🔬','📌','🧩','🥼'],HU=['#ef5350','#29a8e0','#f59e0b','#a1724e','#3b82f6','#ec4899','#8b5cf6','#14b8a6','#dc2626','#f97316','#64748b','#d97757','#22c55e'];
+let grp=0;
+const card=(b,a,n)=>{const t=a.filter(o=>o.b==b),d=t.filter(o=>done(o.t)).length,p=t.length?Math.round(d/t.length*100):0,h=HU[b%13];
+return`<a class=bc href=#b${b} style="--h:${h};animation-delay:${Math.min(n,8)*40}ms"><i>${EM[b]||'📘'}</i><div><b>${esc(BLOCKS[b].n)}</b><small>${d} of ${t.length} topics · ${hrs(s=>s.b==b).toFixed(1)} h</small></div><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--l)" stroke-width="4"/>${p?`<circle cx="20" cy="20" r="17" fill="none" stroke="${h}" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 20 20)"/>`:''}<text x="20" y="24" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">${p}%</text></svg></a>`};
+const _s10=V.s;V.s=()=>{const old=_s10();if(q||G.sub||G.st!==''||G.sort)return old;const a=all(),ids=BLOCKS.map((_,b)=>b).filter(b=>!grp||(b<13?1:b<22?2:3)==grp);
+return old.slice(0,old.indexOf('<div>'))+`<div class=chips>${['All','Systems','Biochemistry','Papers and practicals'].map((n,i)=>`<button class="${grp==i?'on':''}" onclick="grp=${i};render()">${n}</button>`).join('')}</div>`+ids.map((b,n)=>card(b,a,n)).join('')+btn('Add block','addB()')};
 idb().then(d=>{db=d;return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
