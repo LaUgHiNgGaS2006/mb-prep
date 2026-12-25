@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v10');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v11');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 10</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 11</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -193,7 +193,7 @@ V.t=()=>{const a=S.act;return`<div class=focus><h2>Focus</h2>${a?`<p>${esc(BLOCK
 ${a?`<button class=play onclick="pause()">${a.run?'Pause':'Resume'}</button> ${btn('Stop and save','stop()')}`:`<button class=play onclick="start(+$('pick').value.split('|')[0],$('pick').value.split('|')[1])">Start</button>`}</div>`};
 V.m=()=>'<h2>More</h2><div class=menu>'+[['p','Past questions'],['c','Calendar and progress'],['w','Rewards'],['k','Weak topics'],['x','Settings and backups']].map(([h,l])=>`<a href=#${h}>${l}</a>`).join('')+'</div>';
 let tab=0,tabFor;
-function tabs(m,h){if(tabFor!==h){tabFor=h;tab=0}let cur=-1;[...m.children].forEach(e=>{const t=(e.tagName=='H3'?e.textContent:e.tagName=='DETAILS'?e.querySelector('summary').textContent:'');if(t)cur=/PQ|Past/.test(t)?1:/session|target|Edit|Reset/i.test(t)?2:0;if(cur>=0)e.hidden=cur!=tab});
+function tabs(m,h){if(tabFor!==h){tabFor=h;tab=0}let cur=-1;[...m.children].forEach(e=>{const t=(e.tagName=='H3'?e.textContent:e.tagName=='DETAILS'&&!e.classList.contains('tc')?e.querySelector('summary').textContent:'');if(t)cur=/PQ|Past/.test(t)?1:/session|target|Edit|Reset/i.test(t)?2:0;if(cur>=0)e.hidden=cur!=tab});
 m.querySelector('h3')?.insertAdjacentHTML('beforebegin',`<div class=tabs>${['Topics','PQs','More'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};render()">${n}</button>`).join('')}</div>`)}
 const _r9=render;render=()=>{_r9();if(!S.cfg.skin){save(s=>{s.cfg.skin=1;s.cfg.light=true});return}const h=location.hash.slice(1)||'d',m=$('m');
 const on=h[0]=='b'?'s':'pcwkx'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
@@ -206,5 +206,13 @@ const card=(b,a,n)=>{const t=a.filter(o=>o.b==b),d=t.filter(o=>done(o.t)).length
 return`<a class=bc href=#b${b} style="--h:${h};animation-delay:${Math.min(n,8)*40}ms"><i>${EM[b]||'📘'}</i><div><b>${esc(BLOCKS[b].n)}</b><small>${d} of ${t.length} topics · ${hrs(s=>s.b==b).toFixed(1)} h</small></div><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--l)" stroke-width="4"/>${p?`<circle cx="20" cy="20" r="17" fill="none" stroke="${h}" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 20 20)"/>`:''}<text x="20" y="24" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">${p}%</text></svg></a>`};
 const _s10=V.s;V.s=()=>{const old=_s10();if(q||G.sub||G.st!==''||G.sort)return old;const a=all(),ids=BLOCKS.map((_,b)=>b).filter(b=>!grp||(b<13?1:b<22?2:3)==grp);
 return old.slice(0,old.indexOf('<div>'))+`<div class=chips>${['All','Systems','Biochemistry','Papers and practicals'].map((n,i)=>`<button class="${grp==i?'on':''}" onclick="grp=${i};render()">${n}</button>`).join('')}</div>`+ids.map((b,n)=>card(b,a,n)).join('')+btn('Add block','addB()')};
+const MARK=['○','◐','✓','!','↻','★','🏆'];
+function tc(o,where){const t=o.t,d=due(t),k=`id(${o.b},${o.i})`;
+return`<details class=tc style="--h:${HU[o.b%13]}" ${open[o.k]?'open':''} data-k="${o.b}-${o.i}" ontoggle="open[id(${o.b},${o.i})]=this.open"><summary><i>${EM[o.b]||'📘'}</i><div><b>${esc(o.name)}</b><small>${where?esc(BLOCKS[o.b].n)+' · ':''}${esc(o.sub)} · ${ST[t.st]}${d?` · <span class="${d<now()?'late':''}">due ${d}</span>`:''}</small></div><em class="${t.st?'got':''}">${MARK[t.st]}</em></summary><div class=ctl>
+<select onchange="setSt(${k},this.value)">${ST.map((s,j)=>`<option value=${j} ${j==t.st?'selected':''}>${s}</option>`).join('')}</select><p><small>${t.rev.length} revisions${t.rev.length?', last '+t.rev.at(-1).d:''}</small></p>${btn('Log revision '+(t.rev.length+1),`revise(${k})`)} ${d?btn('Reschedule',`resched(${k})`):''} ${btn('Note',`note(${k})`)}${t.note?`<p>${esc(t.note)}</p>`:''}${where?`<p><a href=#b${o.b}>Open block</a></p>`:''}</div></details>`}
+row=o=>tc(o);
+const _s11=V.s;V.s=()=>{const old=_s11(),at=old.search(/<p>\d+ topics<\/p>/);if(at<0)return old;
+const l=all().filter(o=>(!G.sub||o.sub==G.sub)&&(G.st===''||o.t.st==G.st)&&(o.name+o.sub+BLOCKS[o.b].n).toLowerCase().includes(q.toLowerCase()));if(G.sort=='name')l.sort((x,y)=>x.name.localeCompare(y.name));if(G.sort=='status')l.sort((x,y)=>y.t.st-x.t.st);
+return old.slice(0,at)+`<p>${l.length} topics</p>`+l.map(o=>tc(o,true)).join('')+btn('Add block','addB()')};
 idb().then(d=>{db=d;return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
