@@ -1,6 +1,6 @@
 const ST=['Not started','Currently studying','Completed','Difficult','Needs revision','Well understood','Mastered'];
 const fresh=()=>({v:1,t:{},ses:[],pq:[],shop:[],tx:[],aw:{},pqdone:{},act:null,cfg:{int:[1,3,7,14,30],day:4,week:25,exam:'',light:false}});
-let S,db,open={},q='';
+let S,db,OPEN={},q='';
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const ymd=d=>{d=new Date(d);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},now=()=>ymd(Date.now());
 const add=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return ymd(x)};
@@ -125,7 +125,7 @@ if(S.cfg.at&&new Date().toTimeString().slice(0,5)>=S.cfg.at&&hrs(s=>ymd(s.start)
 const _rd=render;render=()=>{apply();_rd();$('bar').innerHTML+=remind()};
 const _aw=award;award=s=>{S=s;apply();_aw(s)};
 const weak=()=>all().filter(o=>o.t.st==3||o.t.st==4);
-V.k=()=>`<h2>Weak topics</h2>${weak().map(o=>{const k=`id(${o.b},${o.i})`;return`<section><a href=#b${o.b}>${esc(o.name)}</a><br><small>${ST[o.t.st]}${o.t.imp?', improving':''} · revisited ${o.t.visits||0} times</small>${o.t.note?`<div>${esc(o.t.note)}</div>`:''}${btn('Note',`note(${k})`)} ${btn('I revisited it',`edit(${k},t=>{t.visits=(t.visits||0)+1})`)} ${btn(o.t.imp?'Not improving':'Improving',`edit(${k},t=>{t.imp=!t.imp})`)} ${btn('Mastered',`setSt(${k},6)`)}</section>`}).join('')||'<p>Mark a topic Difficult or Needs revision and it will show here.</p>'}`;
+V.k=()=>`<h2>Weak topics</h2>${weak().map(o=>{const k=`ID(${o.b},${o.i})`;return`<section><a href=#b${o.b}>${esc(o.name)}</a><br><small>${ST[o.t.st]}${o.t.imp?', improving':''} · revisited ${o.t.visits||0} times</small>${o.t.note?`<div>${esc(o.t.note)}</div>`:''}${btn('Note',`note(${k})`)} ${btn('I revisited it',`edit(${k},t=>{t.visits=(t.visits||0)+1})`)} ${btn(o.t.imp?'Not improving':'Improving',`edit(${k},t=>{t.imp=!t.imp})`)} ${btn('Mastered',`setSt(${k},6)`)}</section>`}).join('')||'<p>Mark a topic Difficult or Needs revision and it will show here.</p>'}`;
 function ranks(){const a=all(),l=BLOCKS.map((x,b)=>{const t=a.filter(o=>o.b==b);return{b,n:x.n,pc:t.length?t.filter(o=>done(o.t)).length/t.length:0,h:hrs(s=>s.b==b),rv:t.filter(o=>due(o.t)&&due(o.t)<=now()).length,pq:pqSubs(b).filter(s=>!S.pqdone?.[b+'|'+s]&&!S.pq.some(p=>p.b==b&&p.sub==s)).length}});
 const g=(title,list,f)=>`<details><summary>${title}</summary>${list.slice(0,5).map(x=>`<div><a href=#b${x.b}>${esc(x.n)}</a>: ${f(x)}</div>`).join('')||'None'}</details>`,by=f=>[...l].sort((x,y)=>f(y)-f(x));
 return g('Most completed blocks',by(x=>x.pc),x=>Math.round(x.pc*100)+'%')+g('Least completed blocks',by(x=>-x.pc),x=>Math.round(x.pc*100)+'%')+g('Most study time',by(x=>x.h).filter(x=>x.h),x=>x.h.toFixed(1)+' h')+g('Revisions outstanding',by(x=>x.rv).filter(x=>x.rv),x=>x.rv)+g('PQs incomplete',by(x=>x.pq).filter(x=>x.pq),x=>x.pq+' sets')}
@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v11');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v12');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 11</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 12</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -207,8 +207,8 @@ return`<a class=bc href=#b${b} style="--h:${h};animation-delay:${Math.min(n,8)*4
 const _s10=V.s;V.s=()=>{const old=_s10();if(q||G.sub||G.st!==''||G.sort)return old;const a=all(),ids=BLOCKS.map((_,b)=>b).filter(b=>!grp||(b<13?1:b<22?2:3)==grp);
 return old.slice(0,old.indexOf('<div>'))+`<div class=chips>${['All','Systems','Biochemistry','Papers and practicals'].map((n,i)=>`<button class="${grp==i?'on':''}" onclick="grp=${i};render()">${n}</button>`).join('')}</div>`+ids.map((b,n)=>card(b,a,n)).join('')+btn('Add block','addB()')};
 const MARK=['○','◐','✓','!','↻','★','🏆'];
-function tc(o,where){const t=o.t,d=due(t),k=`id(${o.b},${o.i})`;
-return`<details class=tc style="--h:${HU[o.b%13]}" ${open[o.k]?'open':''} data-k="${o.b}-${o.i}" ontoggle="open[id(${o.b},${o.i})]=this.open"><summary><i>${EM[o.b]||'📘'}</i><div><b>${esc(o.name)}</b><small>${where?esc(BLOCKS[o.b].n)+' · ':''}${esc(o.sub)} · ${ST[t.st]}${d?` · <span class="${d<now()?'late':''}">due ${d}</span>`:''}</small></div><em class="${t.st?'got':''}">${MARK[t.st]}</em></summary><div class=ctl>
+function tc(o,where){const t=o.t,d=due(t),k=`ID(${o.b},${o.i})`;
+return`<details class=tc style="--h:${HU[o.b%13]}" ${OPEN[o.k]?'open':''} data-k="${o.b}-${o.i}" ontoggle="OPEN[ID(${o.b},${o.i})]=this.open"><summary><i>${EM[o.b]||'📘'}</i><div><b>${esc(o.name)}</b><small>${where?esc(BLOCKS[o.b].n)+' · ':''}${esc(o.sub)} · ${ST[t.st]}${d?` · <span class="${d<now()?'late':''}">due ${d}</span>`:''}</small></div><em class="${t.st?'got':''}">${MARK[t.st]}</em></summary><div class=ctl>
 <select onchange="setSt(${k},this.value)">${ST.map((s,j)=>`<option value=${j} ${j==t.st?'selected':''}>${s}</option>`).join('')}</select><p><small>${t.rev.length} revisions${t.rev.length?', last '+t.rev.at(-1).d:''}</small></p>${btn('Log revision '+(t.rev.length+1),`revise(${k})`)} ${d?btn('Reschedule',`resched(${k})`):''} ${btn('Note',`note(${k})`)}${t.note?`<p>${esc(t.note)}</p>`:''}${where?`<p><a href=#b${o.b}>Open block</a></p>`:''}</div></details>`}
 row=o=>tc(o);
 const _s11=V.s;V.s=()=>{const old=_s11(),at=old.search(/<p>\d+ topics<\/p>/);if(at<0)return old;
