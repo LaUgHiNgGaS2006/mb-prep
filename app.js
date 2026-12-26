@@ -124,7 +124,7 @@ function remind(){let m='';if(S.ses.length&&Date.now()-(S.lastExp||0)>(S.cfg.rem
 if(S.cfg.at&&new Date().toTimeString().slice(0,5)>=S.cfg.at&&hrs(s=>ymd(s.start)==now())<S.cfg.day)m+='<p>Study reminder: today’s target is still open.</p>';return m}
 const _rd=render;render=()=>{apply();_rd();$('bar').innerHTML+=remind()};
 const _aw=award;award=s=>{S=s;apply();_aw(s)};
-const weak=()=>all().filter(o=>o.t.st==3||o.t.st==4);
+const weak=()=>all().filter(o=>o.t.st==3||o.t.st==4||o.t.weak||o.t.und==1);
 V.k=()=>`<h2>Weak topics</h2>${weak().map(o=>{const k=`ID(${o.b},${o.i})`;return`<section><a href=#b${o.b}>${esc(o.name)}</a><br><small>${ST[o.t.st]}${o.t.imp?', improving':''} · revisited ${o.t.visits||0} times</small>${o.t.note?`<div>${esc(o.t.note)}</div>`:''}${btn('Note',`note(${k})`)} ${btn('I revisited it',`edit(${k},t=>{t.visits=(t.visits||0)+1})`)} ${btn(o.t.imp?'Not improving':'Improving',`edit(${k},t=>{t.imp=!t.imp})`)} ${btn('Mastered',`setSt(${k},6)`)}</section>`}).join('')||'<p>Mark a topic Difficult or Needs revision and it will show here.</p>'}`;
 function ranks(){const a=all(),l=BLOCKS.map((x,b)=>{const t=a.filter(o=>o.b==b);return{b,n:x.n,pc:t.length?t.filter(o=>done(o.t)).length/t.length:0,h:hrs(s=>s.b==b),rv:t.filter(o=>due(o.t)&&due(o.t)<=now()).length,pq:pqSubs(b).filter(s=>!S.pqdone?.[b+'|'+s]&&!S.pq.some(p=>p.b==b&&p.sub==s)).length}});
 const g=(title,list,f)=>`<details><summary>${title}</summary>${list.slice(0,5).map(x=>`<div><a href=#b${x.b}>${esc(x.n)}</a>: ${f(x)}</div>`).join('')||'None'}</details>`,by=f=>[...l].sort((x,y)=>f(y)-f(x));
@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v12');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v13');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 12</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 13</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -214,5 +214,27 @@ row=o=>tc(o);
 const _s11=V.s;V.s=()=>{const old=_s11(),at=old.search(/<p>\d+ topics<\/p>/);if(at<0)return old;
 const l=all().filter(o=>(!G.sub||o.sub==G.sub)&&(G.st===''||o.t.st==G.st)&&(o.name+o.sub+BLOCKS[o.b].n).toLowerCase().includes(q.toLowerCase()));if(G.sort=='name')l.sort((x,y)=>x.name.localeCompare(y.name));if(G.sort=='status')l.sort((x,y)=>y.t.st-x.t.st);
 return old.slice(0,at)+`<p>${l.length} topics</p>`+l.map(o=>tc(o,true)).join('')+btn('Add block','addB()')};
-idb().then(d=>{db=d;return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
+const LV={und:['Understanding: not rated','Poor','Fair','Strong'],conf:['Confidence: not rated','Low','Medium','High'],pri:['Exam importance: normal','High','Very high']};
+const setF=(k,f,v)=>edit(k,t=>{t[f]=+v});
+const fields=(o,k)=>Object.entries(LV).map(([f,l])=>`<select aria-label="${f}" onchange="setF(${k},'${f}',this.value)">${l.map((n,i)=>`<option value=${i} ${(o.t[f]||0)==i?'selected':''}>${i&&f!='pri'?(f=='und'?'Understanding: ':'Confidence: ')+n:i?'Exam importance: '+n:n}</option>`).join('')}</select>`).join('');
+const _tc=tc;tc=(o,w)=>_tc(o,w).replace('</select>',()=>'</select>'+fields(o,`ID(${o.b},${o.i})`));
+const nextGap=(t,r)=>{const I=S.cfg.int,s=t.step??t.rev.length,at=n=>I[Math.min(n,I.length-1)];
+return r=='Again'?[0,1]:r=='Hard'?[s,Math.max(1,Math.round(at(s)*.6))]:r=='Good'?[s+1,at(s+1)]:[s+2,Math.round(at(s+2)*1.3)]};
+const closeR=()=>$('ov')?.remove();
+revise=k=>{closeR();const t=T(k),d=document.createElement('div');d.id='ov';d.innerHTML=`<div><h3>How well did you recall it?</h3><input id=rm type=number min=0 value=20 aria-label=Minutes> minutes<br><input id=rn placeholder="Notes (optional)">${['Again','Hard','Good','Easy'].map(r=>`<button onclick="rate('${k.replace(/['\\]/g,'\\$&').replace(/"/g,'&quot;')}','${r}')">${r}<small> next in ${nextGap(t,r)[1]} d</small></button>`).join('')}<button onclick="closeR()">Cancel</button></div>`;document.body.appendChild(d)};
+const rate=(k,r)=>{const m=+$('rm').value||0,n=$('rn').value;closeR();edit(k,t=>{const[step,gap]=nextGap(t,r);t.read||=now();t.rev.push({d:now(),min:m,note:n,rating:r});t.step=step;t.due=add(now(),gap);t.weak=r=='Again'})};
+const go=(b,i)=>{OPEN[id(b,i)]=true;location.hash='#b'+b};
+const mastered=t=>t.st==6||(t.und==3&&t.rev.length>=2&&!t.weak);
+function plan(){const a=all(),due_=a.filter(o=>due(o.t)&&due(o.t)<=now()).sort((x,y)=>due(x.t).localeCompare(due(y.t))||(y.t.pri||0)-(x.t.pri||0)),
+wk=weak().filter(o=>!due_.some(d=>d.k==o.k)).sort((x,y)=>(y.t.pri||0)-(x.t.pri||0)),
+left=a.filter(o=>!done(o.t)),days=S.cfg.exam?Math.round((new Date(S.cfg.exam)-new Date(now()))/864e5):0,pace=days>0?Math.ceil(left.length/days):0,
+fresh_=left.filter(o=>!wk.some(w=>w.k==o.k)).sort((x,y)=>(y.t.st==1)-(x.t.st==1)||(y.t.pri||0)-(x.t.pri||0)),
+pick=[...due_.slice(0,5).map(o=>[o,due(o.t)<now()?'Overdue revision':'Revision due']),...wk.slice(0,2).map(o=>[o,'Weak topic']),...fresh_.slice(0,Math.min(pace||2,3)).map(o=>[o,o.t.st==1?'Finish reading':'New topic'])];
+return`<div class=plan><h3>Today's priorities</h3>${due_.length?'':'<p><small>Your revision queue is clear.</small></p>'}${pick.map(([o,why])=>`<button onclick="go(${o.b},${o.i})"><small>${why} · ${esc(BLOCKS[o.b].n)}</small><br>${esc(o.name)}</button>`).join('')}${due_.length>5?`<p><a href=#r>${due_.length-5} more revisions due</a></p>`:''}
+<p><small>${pace?`${left.length} topics unread: about ${pace} a day to finish first reading by your exam.`:'Set your exam date in Settings to see your daily pace.'}<br>Coverage ${Math.round((a.length-left.length)/(a.length||1)*100)}% · Mastery ${Math.round(a.filter(o=>mastered(o.t)).length/(a.length||1)*100)}%</small></p></div>`}
+const _d13=V.d;V.d=()=>_d13().replace('<section class=hero>',()=>plan()+'<section class=hero>');
+const preCopy=()=>{const g=db.transaction('k').objectStore('k').get('pre13');g.onsuccess=()=>g.result?restore(g.result):alert('No pre-upgrade copy on this phone.')};
+const _x13=V.x;V.x=()=>_x13()+'<h3>Before this upgrade</h3>'+btn('Restore pre-upgrade copy','preCopy()');
+const keepOld=()=>new Promise(y=>{const x=db.transaction('k','readwrite'),o=x.objectStore('k'),a=o.get('s'),b=o.get('pre13');b.onsuccess=()=>{if(a.result&&!b.result)o.put(a.result,'pre13')};x.oncomplete=x.onabort=y});
+idb().then(async d=>{db=d;await keepOld();return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
