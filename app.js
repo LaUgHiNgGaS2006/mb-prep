@@ -1,5 +1,5 @@
 const ST=['Not started','Currently studying','Completed','Difficult','Needs revision','Well understood','Mastered'];
-const fresh=()=>({v:1,t:{},ses:[],pq:[],shop:[],tx:[],aw:{},qb:[],att:[],cards:[],facts:[],crev:{},pqdone:{},act:null,cfg:{int:[1,3,7,14,30],day:4,week:25,exam:'',light:false}});
+const fresh=()=>({v:1,t:{},ses:[],pq:[],shop:[],tx:[],aw:{},qb:[],att:[],cards:[],facts:[],mocks:[],mock:null,spot:[],events:[],bm:{},crev:{},pqdone:{},act:null,cfg:{int:[1,3,7,14,30],day:4,week:25,exam:'',light:false}});
 let S,db,OPEN={},q='';
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const ymd=d=>{d=new Date(d);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},now=()=>ymd(Date.now());
@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v18');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v19');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 18</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 19</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -196,7 +196,7 @@ let tab=0,tabFor;
 function tabs(m,h){if(tabFor!==h){tabFor=h;tab=0}let cur=-1;[...m.children].forEach(e=>{const t=(e.tagName=='H3'?e.textContent:e.tagName=='DETAILS'&&!e.classList.contains('tc')?e.querySelector('summary').textContent:'');if(t)cur=/PQ|Past/.test(t)?1:/session|target|Edit|Reset/i.test(t)?2:0;if(cur>=0)e.hidden=cur!=tab});
 m.querySelector('h3')?.insertAdjacentHTML('beforebegin',`<div class=tabs>${['Topics','PQs','More'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};render()">${n}</button>`).join('')}</div>`)}
 const _r9=render;render=()=>{_r9();if(!S.cfg.skin){save(s=>{s.cfg.skin=1;s.cfg.light=true});return}const h=location.hash.slice(1)||'d',m=$('m');
-const on=h[0]=='b'?'s':'pcwkxqeafg'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
+const on=h[0]=='b'?'s':'pcwkxqeafghijno'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
 if(h=='t')$('bar').innerHTML='';if(h[0]=='b')tabs(m,h);
 if(h=='d'){const s=m.querySelectorAll('section');s[1]?.classList.add('cont');s[2]?.classList.add('dark')}};
 setInterval(()=>{if(S?.act&&$('big')&&$('arc')){$('big').textContent=hms(shown());$('arc').setAttribute('stroke-dasharray',(S.act.limit?el(S.act)/S.act.limit*100:part())+' 100')}},1000);
@@ -379,5 +379,52 @@ const _x18=V.x;V.x=()=>_x18()+'<h3>Learning bonuses (coins)</h3>'+Object.entries
 const _w18=V.w;V.w=()=>_w18().replace('</h2>',()=>`</h2><section><h3>Ways to earn</h3><p>1 study hour: 1 coin and 5 free minutes</p>${Object.entries(LB).map(([k,n])=>`<p>${n}: ${bon()[k]} coins</p>`).join('')}</section>`);
 const _d18=V.d;V.d=()=>{const n=dueCards().length;return _d18().replace('<section class=hero>',()=>(n?`<div class=plan><a href=#f>${n} flashcards due</a></div>`:'')+'<section class=hero>')};
 const _m18=V.m;V.m=()=>_m18().replace('<div class=menu>','<div class=menu><a href=#f>Flashcards</a><a href=#g>Facts bank</a>');
+const go_=h=>{location.hash='#'+h;render()};
+/* mock exam: saved in progress, so a reload keeps the clock */
+let MK={n:20,min:20,last:null};
+const mkPool=()=>(S.qb||[]).filter(q=>q.type!='th');
+function mkStart(){const l=mkPool().map(q=>[Math.random(),q.id]).sort((a,b)=>a[0]-b[0]).slice(0,+MK.n||20).map(x=>x[1]);if(!l.length)return alert('Add multiple-choice or true/false questions to the question bank first.');save(s=>{s.mock={ids:l,ans:{},end:Date.now()+(+MK.min||20)*6e4,id:Date.now()}})}
+const mkAns=(id,v,i)=>save(s=>{const m=s.mock;if(!m)return false;if(i===undefined)m.ans[id]=v;else{const q=s.qb.find(q=>q.id==id),a=(m.ans[id]||'-'.repeat(q.o.length)).split('');a[i]=v;m.ans[id]=a.join('')}});
+const mkEnd=(ask_=true)=>{if(ask_&&!confirm('Submit the exam?'))return;return save(s=>{const m=s.mock;if(!m)return false;const by={};let c=0,n=0;m.ids.forEach(id=>{const q=s.qb.find(q=>q.id==id);if(!q)return;const ok=m.ans[id]==q.a;n++;if(ok)c++;(s.att||=[]).push({q:id,at:Date.now(),ans:m.ans[id]||'',ok,sec:0});const e=by[q.b+'|'+q.sub]||={id:m.id+'-'+q.b+'-'+q.sub,b:q.b,sub:q.sub,type:'MCQ',n:0,c:0,note:'Mock exam',d:now()};e.n++;if(ok)e.c++});s.pq.push(...Object.values(by));(s.mocks||=[]).push({d:now(),c,n,parts:Object.values(by)});s.mock=null})};
+V.h=()=>{const m=S.mock;if(m)return`<h2>Mock exam</h2><p>Time left: <b id=mkt>${hms(Math.max(0,m.end-Date.now()))}</b></p>${m.ids.map((id,j)=>{const q=S.qb.find(q=>q.id==id);if(!q)return'';const a=m.ans[id]||'';return`<section style="white-space:pre-line">${j+1}. ${esc(q.q)}${q.o.map((o,i)=>q.type=='one'?`<label style="display:block;padding:8px 0"><input type=radio name=q${id} ${a=='ABCDE'[i]?'checked':''} onchange="mkAns(${id},'${'ABCDE'[i]}')"> ${'ABCDE'[i]}. ${esc(o)}</label>`:`<p>${'ABCDE'[i]}. ${esc(o)}<br>${['T','F'].map(v=>btn((a[i]==v?'● ':'')+v,`mkAns(${id},'${v}',${i})`)).join(' ')}</p>`).join('')}</section>`}).join('')}${btn('Submit exam','mkEnd()')}`;
+return`<h2>Mock exam</h2><section><p>${mkPool().length} questions available</p><p>Number of questions<br><input type=number min=1 value="${MK.n}" onchange="MK.n=this.value"></p><p>Minutes<br><input type=number min=1 value="${MK.min}" onchange="MK.min=this.value"></p>${btn('Start mock exam','mkStart()')}</section>${(S.mocks||[]).slice().reverse().map(r=>`<section><b>${r.d}: ${r.c}/${r.n} (${pct(r.c,r.n)}%)</b>${r.parts.map(p=>`<br><small>${esc(BLOCKS[p.b]?.n)}, ${p.sub}: ${p.c}/${p.n}</small>`).join('')}</section>`).join('')}`};
+/* spotters: pictures are stored under their own keys */
+let SP=null;
+const idbGet=k=>new Promise(y=>{const g=db.transaction('k').objectStore('k').get(k);g.onsuccess=()=>y(g.result)});
+const idbPut=(k,v)=>new Promise((y,n)=>{const x=db.transaction('k','readwrite');x.objectStore('k').put(v,k);x.oncomplete=y;x.onabort=()=>n(x.error)});
+async function spAdd(){const f=$('spf').files[0],ans=$('spa').value.trim(),sub=$('sps').value;if(!f||!ans)return alert('Choose a picture and type the answer.');try{const im=await createImageBitmap(f),r=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const id=Date.now();await idbPut('img'+id,c.toDataURL('image/jpeg',.75));save(s=>{(s.spot||=[]).push({id,ans,sub})})}catch(e){alert('Could not save that picture.')}}
+const spDel=id=>{if(confirm('Delete this picture?'))save(s=>{s.spot=s.spot.filter(x=>x.id!=id)})};
+async function spShow(){const x=SP.l[SP.i];if(x)SP.img=await idbGet('img'+x.id);SP.end=Date.now()+6e4;SP.shown=false;render()}
+function spGo(){const l=[...(S.spot||[])].sort(()=>Math.random()-.5);if(!l.length)return alert('Add a picture first.');SP={l,i:0,c:0,id:Date.now()};spShow()}
+const spReveal=()=>{SP.shown=true;render()};
+function spRate(ok){const x=SP.l[SP.i],sid=SP.id;if(ok)SP.c++;SP.i++;save(s=>{const k=sid+'-'+x.sub;let e=s.pq.find(p=>p.id==k);if(!e)s.pq.push(e={id:k,b:-1,sub:x.sub,type:'Spotter',n:0,c:0,note:'Spotter stations',d:now()});e.n++;if(ok)e.c++});spShow()}
+V.i=()=>{if(SP){const x=SP.l[SP.i];return x?`<h2>Station ${SP.i+1} of ${SP.l.length}</h2><p id=spt></p><img src="${SP.img||''}" style="width:100%;border-radius:16px">${SP.shown?`<section><b>${esc(x.ans)}</b><br>${btn('I got it','spRate(true)')} ${btn('I missed it','spRate(false)')}</section>`:btn('Show answer','spReveal()')} ${btn('Exit',"SP=null;render()")}`:`<h2>Finished</h2><p>${SP.c} of ${SP.l.length}</p>${btn('Done','SP=null;render()')}`}
+return`<h2>Spotters</h2>${btn('Start 60-second stations','spGo()')}<details open><summary>Add a picture</summary><p><input type=file id=spf accept="image/*"></p><select id=sps>${opts(SUBS.map(x=>[x,x]),'Anatomy')}</select><textarea id=spa style="width:100%;box-sizing:border-box" placeholder="Answer and key features"></textarea>${btn('Save picture','spAdd()')}</details>${(S.spot||[]).map(x=>`<p>${esc(x.ans)} ${btn('Delete',`spDel(${x.id})`)}</p>`).join('')}`};
+setInterval(()=>{const m=S?.mock;if(m){if(Date.now()>=m.end){if(!m.sent){m.sent=1;mkEnd(false).then(()=>alert('Time is up. Exam submitted.'))}}else if($('mkt'))$('mkt').textContent=hms(m.end-Date.now())}if(SP&&$('spt'))$('spt').textContent=Math.max(0,Math.ceil((SP.end-Date.now())/1000))+' s';if(SP&&!SP.shown&&SP.l[SP.i]&&Date.now()>=SP.end)spReveal()},1000);
+/* calendar, bookmarks, references, report */
+function evAdd(){const d=$('evd').value,t=$('evt').value.trim(),k=$('evk').value;if(!d||!t)return alert('Enter a date and title.');save(s=>{(s.events||=[]).push({id:Date.now(),d,t,k})})}
+const evDel=id=>{if(confirm('Delete this date?'))save(s=>{s.events=s.events.filter(e=>e.id!=id)})};
+const events=()=>[...(S.events||[])].sort((a,b)=>a.d.localeCompare(b.d));
+const evRow=e=>`<p><b>${e.d}</b> ${esc(e.k)}: ${esc(e.t)} <small>${e.d<now()?'(past)':''}</small> ${btn('Delete',`evDel(${e.id})`)}</p>`;
+V.j=()=>`<h2>Academic calendar</h2><section><input type=date id=evd value="${now()}"> <select id=evk>${opts(['Test','Exam','Deadline','Other'].map(x=>[x,x]),'Test')}</select><input id=evt placeholder=Title> ${btn('Add date','evAdd()')}</section>${events().map(evRow).join('')||'<p>No dates yet.</p>'}`;
+const bm=k=>save(s=>{s.bm||={};if(s.bm[k])delete s.bm[k];else s.bm[k]=1});
+const refSet=(k,v)=>edit(k,t=>{t.ref=v});
+const _tc19=tc;tc=(o,w)=>_tc19(o,w).replace(/<\/div><\/details>$/,()=>`<input style="width:100%;box-sizing:border-box" placeholder="Reference (book, page)" value="${esc(o.t.ref||'')}" onchange="refSet(ID(${o.b},${o.i}),this.value)">${btn(S.bm?.[o.k]?'★ Bookmarked':'☆ Bookmark',`bm(ID(${o.b},${o.i}))`)}</div></details>`);
+const _qp=qbPlay;qbPlay=()=>{const h=_qp(),q=P.l[P.i];return q?h+btn(S.bm?.['q'+q.id]?'★ Bookmarked':'☆ Bookmark question',`bm('q${q.id}')`):h};
+V.o=()=>{const t=all().filter(o=>S.bm?.[o.k]),q=(S.qb||[]).filter(q=>S.bm?.['q'+q.id]);return`<h2>Bookmarks</h2>${t.map(o=>tc(o,true)).join('')}${q.map(q=>`<section style="white-space:pre-line">${esc(q.q)}<br><small>Answer: ${esc(q.a)}</small><br>${btn('Remove',`bm('q${q.id}')`)}</section>`).join('')}${t.length+q.length?'':'<p>Bookmark a topic or question to see it here.</p>'}`};
+function report(){const from=add(now(),-6),a=all(),at=(S.att||[]).filter(x=>ymd(x.at)>=from);return[`Weekly report, ${from} to ${now()}`,`Study time: ${hrs(s=>ymd(s.start)>=from).toFixed(1)} h`,`Topics completed: ${a.filter(o=>o.t.read>=from).length}`,`Revisions: ${a.reduce((n,o)=>n+o.t.rev.filter(r=>r.d>=from).length,0)}`,`Bank answers: ${at.length}, ${pct(at.filter(x=>x.ok).length,at.length)}% correct`,`Flashcards recalled: ${Object.entries(S.crev||{}).reduce((n,[d,v])=>n+(d>=from?v:0),0)}`,`Overdue revisions: ${a.filter(o=>due(o.t)&&due(o.t)<now()).length}`,`Weak topics: ${weak().length}`,...events().filter(e=>e.d>=now()).slice(0,5).map(e=>`Coming: ${e.d} ${e.t}`)].join('\n')}
+function repSave(){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([report()]));l.download='mb-report-'+now()+'.txt';l.click()}
+V.n=()=>`<h2>Weekly report</h2><section style="white-space:pre-line">${esc(report())}</section>${btn('Download report','repSave()')}`;
+/* backup manager: pictures travel with the export */
+exp=async()=>{const imgs={};for(const x of S.spot||[])imgs[x.id]=await idbGet('img'+x.id);const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({...S,imgs,exported:new Date().toISOString()})],{type:'application/json'}));l.download='mb-backup-'+now()+'.json';l.click();save(s=>{s.lastExp=Date.now()})};
+imp=async f=>{try{const{imgs,...o}=JSON.parse(await f.text());if(valid(o))for(const k in imgs||{})await idbPut('img'+k,imgs[k]);restore(o)}catch(e){alert('Could not read that file. Nothing changed.')}};
+async function verify(f){try{const o=JSON.parse(await f.text());alert(valid(o)?`Valid backup from ${o.exported||'unknown date'}: ${o.ses.length} sessions, ${Object.keys(o.t).length} topic records, ${(o.qb||[]).length} questions, ${(o.cards||[]).length} cards, ${Object.keys(o.imgs||{}).length} pictures.`:'Not a valid backup.')}catch(e){alert('That file is damaged or not a backup.')}}
+/* appearance */
+const AC={Teal:'',Violet:'#8b5cf6',Coral:'#e5604f',Blue:'#3b82f6'},WID={hero:'Progress rings',plan:'Priorities',tiles:'Summary tiles',dark:'Study chart'};
+const look=(f,v)=>save(s=>{(s.cfg.look||={})[f]=v});
+const _x19=V.x;V.x=()=>{const l=S.cfg.look||{};return _x19()+`<h3>Appearance</h3><p>Accent colour<br><select onchange="look('ac',this.value)">${opts(Object.keys(AC).map(x=>[x,x]),l.ac||'Teal')}</select></p><p>Text size<br><select onchange="look('fs',this.value)">${opts([['16','Normal'],['18','Large'],['20','Extra large']],l.fs||'16')}</select></p><p>Show on Home</p>${Object.entries(WID).map(([k,n])=>`<label style="display:block"><input type=checkbox ${l['no'+k]?'':'checked'} onchange="look('no${k}',!this.checked)"> ${n}</label>`).join('')}<h3>Check a backup file</h3><p><small>Reads the file without changing your data.</small><br><input type=file accept=.json onchange="verify(this.files[0])"></p>`};
+const _d19=V.d;V.d=()=>{const up=events().filter(e=>e.d>=now()&&e.d<=add(now(),14));return _d19()+(up.length?`<section><h3>Coming up</h3>${up.map(evRow).join('')}</section>`:'')};
+const _m19=V.m;V.m=()=>_m19().replace('<div class=menu>','<div class=menu>'+[['h','Mock exam'],['i','Spotters'],['j','Academic calendar'],['o','Bookmarks'],['n','Weekly report']].map(([h,n])=>`<a href=#${h}>${n}</a>`).join(''));
+const _r19=render;render=()=>{_r19();const l=S.cfg.look||{},r=document.body;if(r.style){r.style.fontSize=(l.fs||16)+'px';if(AC[l.ac])r.style.setProperty('--a',AC[l.ac]);else r.style.removeProperty('--a')}for(const k in WID)if(l['no'+k])r.className+=' no'+k};
 idb().then(async d=>{db=d;await keepOld();return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
