@@ -1,5 +1,5 @@
 const ST=['Not started','Currently studying','Completed','Difficult','Needs revision','Well understood','Mastered'];
-const fresh=()=>({v:1,t:{},ses:[],pq:[],shop:[],tx:[],aw:{},pqdone:{},act:null,cfg:{int:[1,3,7,14,30],day:4,week:25,exam:'',light:false}});
+const fresh=()=>({v:1,t:{},ses:[],pq:[],shop:[],tx:[],aw:{},qb:[],att:[],cards:[],facts:[],crev:{},pqdone:{},act:null,cfg:{int:[1,3,7,14,30],day:4,week:25,exam:'',light:false}});
 let S,db,OPEN={},q='';
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const ymd=d=>{d=new Date(d);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},now=()=>ymd(Date.now());
@@ -10,10 +10,10 @@ function idb(){return new Promise((y,n)=>{const r=indexedDB.open('mb',1);r.onupg
 function save(fn){return new Promise((y,n)=>{const tx=db.transaction('k','readwrite'),o=tx.objectStore('k'),g=o.get('s');let next;
 g.onsuccess=()=>{next=g.result||fresh();if(fn&&fn(next)===false)return;o.put(next,'s');const b=o.get('bak');b.onsuccess=()=>{const a=b.result||[];if(valid(next)&&(!a[0]||Date.now()-a[0].at>36e5*(next.cfg.bak||1))){a.unshift({at:Date.now(),s:next});o.put(a.slice(0,7),'bak')}}};
 tx.oncomplete=()=>{S=next;render();y()};tx.onabort=()=>{alert('Save failed: '+tx.error+'. Export a backup now.');n(tx.error)}})}
-const el=a=>a?a.acc+(a.run?Date.now()-a.run:0):0;
+const el=a=>a?Math.min(a.limit||Infinity,a.acc+(a.run?Date.now()-a.run:0)):0;
 const hms=ms=>{let s=ms/1e3|0;return[s/3600|0,(s/60|0)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const hrs=f=>S.ses.filter(f||(()=>1)).reduce((a,s)=>a+s.ms,0)/36e5;
-function finish(s){const a=s.act;if(!a)return;const ms=el(a);if(ms>999)s.ses.push({id:a.start,b:a.b,sub:a.sub,start:a.start,end:Date.now(),ms,note:''});s.act=null}
+function finish(s){const a=s.act;if(!a)return;const ms=el(a);if(ms>999)s.ses.push({id:a.start,b:a.b,sub:a.sub,k:a.k,start:a.start,end:a.limit&&a.run?Math.min(Date.now(),a.run+a.limit-a.acc):Date.now(),ms,note:''});s.act=null}
 const start=(b,sub)=>save(s=>{finish(s);s.brk=0;s.act={b,sub,start:Date.now(),run:Date.now(),acc:0}});
 const pause=()=>save(s=>{const a=s.act;if(!a)return false;if(a.run){a.acc=el(a);a.run=0}else a.run=Date.now()});
 const stop=()=>{const n=prompt('Session note (optional)','');save(s=>{if(!s.act)return false;const k=s.act.start;finish(s);const x=s.ses.find(x=>x.id==k);if(x)x.note=n||''})};
@@ -124,7 +124,7 @@ function remind(){let m='';if(S.ses.length&&Date.now()-(S.lastExp||0)>(S.cfg.rem
 if(S.cfg.at&&new Date().toTimeString().slice(0,5)>=S.cfg.at&&hrs(s=>ymd(s.start)==now())<S.cfg.day)m+='<p>Study reminder: today’s target is still open.</p>';return m}
 const _rd=render;render=()=>{apply();_rd();$('bar').innerHTML+=remind()};
 const _aw=award;award=s=>{S=s;apply();_aw(s)};
-const weak=()=>all().filter(o=>o.t.st==3||o.t.st==4||o.t.weak||o.t.und==1);
+let weak=()=>all().filter(o=>o.t.st==3||o.t.st==4||o.t.weak||o.t.und==1);
 V.k=()=>`<h2>Weak topics</h2>${weak().map(o=>{const k=`ID(${o.b},${o.i})`;return`<section><a href=#b${o.b}>${esc(o.name)}</a><br><small>${ST[o.t.st]}${o.t.imp?', improving':''} · revisited ${o.t.visits||0} times</small>${o.t.note?`<div>${esc(o.t.note)}</div>`:''}${btn('Note',`note(${k})`)} ${btn('I revisited it',`edit(${k},t=>{t.visits=(t.visits||0)+1})`)} ${btn(o.t.imp?'Not improving':'Improving',`edit(${k},t=>{t.imp=!t.imp})`)} ${btn('Mastered',`setSt(${k},6)`)}</section>`}).join('')||'<p>Mark a topic Difficult or Needs revision and it will show here.</p>'}`;
 function ranks(){const a=all(),l=BLOCKS.map((x,b)=>{const t=a.filter(o=>o.b==b);return{b,n:x.n,pc:t.length?t.filter(o=>done(o.t)).length/t.length:0,h:hrs(s=>s.b==b),rv:t.filter(o=>due(o.t)&&due(o.t)<=now()).length,pq:pqSubs(b).filter(s=>!S.pqdone?.[b+'|'+s]&&!S.pq.some(p=>p.b==b&&p.sub==s)).length}});
 const g=(title,list,f)=>`<details><summary>${title}</summary>${list.slice(0,5).map(x=>`<div><a href=#b${x.b}>${esc(x.n)}</a>: ${f(x)}</div>`).join('')||'None'}</details>`,by=f=>[...l].sort((x,y)=>f(y)-f(x));
@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v13');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v18');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 13</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 18</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -196,10 +196,10 @@ let tab=0,tabFor;
 function tabs(m,h){if(tabFor!==h){tabFor=h;tab=0}let cur=-1;[...m.children].forEach(e=>{const t=(e.tagName=='H3'?e.textContent:e.tagName=='DETAILS'&&!e.classList.contains('tc')?e.querySelector('summary').textContent:'');if(t)cur=/PQ|Past/.test(t)?1:/session|target|Edit|Reset/i.test(t)?2:0;if(cur>=0)e.hidden=cur!=tab});
 m.querySelector('h3')?.insertAdjacentHTML('beforebegin',`<div class=tabs>${['Topics','PQs','More'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};render()">${n}</button>`).join('')}</div>`)}
 const _r9=render;render=()=>{_r9();if(!S.cfg.skin){save(s=>{s.cfg.skin=1;s.cfg.light=true});return}const h=location.hash.slice(1)||'d',m=$('m');
-const on=h[0]=='b'?'s':'pcwkx'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
+const on=h[0]=='b'?'s':'pcwkxqeafg'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
 if(h=='t')$('bar').innerHTML='';if(h[0]=='b')tabs(m,h);
 if(h=='d'){const s=m.querySelectorAll('section');s[1]?.classList.add('cont');s[2]?.classList.add('dark')}};
-setInterval(()=>{if(S?.act&&$('big')&&$('arc')){$('big').textContent=hms(el(S.act));$('arc').setAttribute('stroke-dasharray',part()+' 100')}},1000);
+setInterval(()=>{if(S?.act&&$('big')&&$('arc')){$('big').textContent=hms(shown());$('arc').setAttribute('stroke-dasharray',(S.act.limit?el(S.act)/S.act.limit*100:part())+' 100')}},1000);
 const EM=['❤️','🫁','🍽️','🧪','💧','🤰','🧠','👁️','🩸','⚖️','🦴','🖐️','🧬','⚗️','🍞','🥑','🥚','🧬','⚡','🥗','🔬','📌','🧩','🥼'],HU=['#ef5350','#29a8e0','#f59e0b','#a1724e','#3b82f6','#ec4899','#8b5cf6','#14b8a6','#dc2626','#f97316','#64748b','#d97757','#22c55e'];
 let grp=0;
 const card=(b,a,n)=>{const t=a.filter(o=>o.b==b),d=t.filter(o=>done(o.t)).length,p=t.length?Math.round(d/t.length*100):0,h=HU[b%13];
@@ -227,14 +227,157 @@ const go=(b,i)=>{OPEN[id(b,i)]=true;location.hash='#b'+b};
 const mastered=t=>t.st==6||(t.und==3&&t.rev.length>=2&&!t.weak);
 function plan(){const a=all(),due_=a.filter(o=>due(o.t)&&due(o.t)<=now()).sort((x,y)=>due(x.t).localeCompare(due(y.t))||(y.t.pri||0)-(x.t.pri||0)),
 wk=weak().filter(o=>!due_.some(d=>d.k==o.k)).sort((x,y)=>(y.t.pri||0)-(x.t.pri||0)),
-left=a.filter(o=>!done(o.t)),days=S.cfg.exam?Math.round((new Date(S.cfg.exam)-new Date(now()))/864e5):0,pace=days>0?Math.ceil(left.length/days):0,
-fresh_=left.filter(o=>!wk.some(w=>w.k==o.k)).sort((x,y)=>(y.t.st==1)-(x.t.st==1)||(y.t.pri||0)-(x.t.pri||0)),
-pick=[...due_.slice(0,5).map(o=>[o,due(o.t)<now()?'Overdue revision':'Revision due']),...wk.slice(0,2).map(o=>[o,'Weak topic']),...fresh_.slice(0,Math.min(pace||2,3)).map(o=>[o,o.t.st==1?'Finish reading':'New topic'])];
+left=a.filter(o=>!done(o.t)),days=S.cfg.exam?Math.round((new Date(S.cfg.exam)-new Date(now()))/864e5):0,f=info(),ord=order(),pace=f?f.pace:0,
+fresh_=left.filter(o=>!wk.some(w=>w.k==o.k)).sort((x,y)=>(y.t.st==1)-(x.t.st==1)||(y.t.pri||0)-(x.t.pri||0)||ord.indexOf(x.b)-ord.indexOf(y.b)),
+pick=[...due_.slice(0,5).map(o=>[o,due(o.t)<now()?'Overdue revision':'Revision due']),...wk.slice(0,2).map(o=>[o,'Weak topic']),...fresh_.slice(0,f?.off?0:Math.min(pace||2,3)).map(o=>[o,o.t.st==1?'Finish reading':'New topic'])];
 return`<div class=plan><h3>Today's priorities</h3>${due_.length?'':'<p><small>Your revision queue is clear.</small></p>'}${pick.map(([o,why])=>`<button onclick="go(${o.b},${o.i})"><small>${why} · ${esc(BLOCKS[o.b].n)}</small><br>${esc(o.name)}</button>`).join('')}${due_.length>5?`<p><a href=#r>${due_.length-5} more revisions due</a></p>`:''}
-<p><small>${pace?`${left.length} topics unread: about ${pace} a day to finish first reading by your exam.`:'Set your exam date in Settings to see your daily pace.'}<br>Coverage ${Math.round((a.length-left.length)/(a.length||1)*100)}% · Mastery ${Math.round(a.filter(o=>mastered(o.t)).length/(a.length||1)*100)}%</small></p></div>`}
+<p><small>${pace?`${left.length} topics unread: about ${pace} a study day. <a href=#e>Open planner</a>`:'<a href=#e>Set up your exam plan</a>'}<br>Coverage ${Math.round((a.length-left.length)/(a.length||1)*100)}% · Mastery ${Math.round(a.filter(o=>mastered(o.t)).length/(a.length||1)*100)}%</small></p></div>`}
 const _d13=V.d;V.d=()=>_d13().replace('<section class=hero>',()=>plan()+'<section class=hero>');
 const preCopy=()=>{const g=db.transaction('k').objectStore('k').get('pre13');g.onsuccess=()=>g.result?restore(g.result):alert('No pre-upgrade copy on this phone.')};
 const _x13=V.x;V.x=()=>_x13()+'<h3>Before this upgrade</h3>'+btn('Restore pre-upgrade copy','preCopy()');
 const keepOld=()=>new Promise(y=>{const x=db.transaction('k','readwrite'),o=x.objectStore('k'),a=o.get('s'),b=o.get('pre13');b.onsuccess=()=>{if(a.result&&!b.result)o.put(a.result,'pre13')};x.oncomplete=x.onabort=y});
+function parseQ(text){const good=[],bad=[];text.replace(/\r/g,'').split(/\n\s*\n/).forEach(ch=>{if(!ch.trim())return;const x={q:'',o:[],a:'',ex:''};let at='q';
+ch.trim().split('\n').forEach(l=>{l=l.trim();let m;if(m=l.match(/^(?:answer|ans)\s*[:\-]\s*(.*)/i)){at='a';x.a=m[1]}else if(m=l.match(/^(?:explanation|exp)\s*[:\-]\s*(.*)/i)){at='ex';x.ex=m[1]}else if((at=='q'||at=='o')&&x.q&&(m=l.match(/^\(?([A-Ea-e])[.)]\s*(.*)/))&&m[1].toUpperCase()=='ABCDE'[x.o.length]){at='o';x.o.push(m[2])}else if(at=='o')x.o[x.o.length-1]+=' '+l;else x[at]+=(x[at]?'\n':'')+l});
+x.q=x.q.replace(/^(?:q\s*\d*\s*[:.)]|\d+\s*[.)])\s*/i,'');const c=x.a.toUpperCase().replace(/[\s,]/g,'');
+if(x.o.length>1){if(c.length==x.o.length&&/^[TF]+$/.test(c)){x.type='tf';x.a=c}else if(/^[A-E]\.?$/.test(c)&&'ABCDE'.indexOf(c[0])<x.o.length){x.type='one';x.a=c[0]}}else if(x.a&&!x.o.length)x.type='th';
+x.q&&x.type?good.push(x):bad.push(ch.trim().slice(0,50))});return{good,bad}}
+let QF={b:0,sub:'Anatomy',k:'',pb:'',ps:'',wrong:false,n:20},P=null;
+const lastAtt=id=>(S.att||[]).filter(a=>a.q==id).at(-1);
+const opts=(l,v)=>l.map(([x,n])=>`<option value="${x}" ${String(x)===String(v)?'selected':''}>${esc(n)}</option>`).join('');
+function qbImport(){const{good,bad}=parseQ($('qbt').value);if(!good.length)return alert('No complete question found. Check the format and the Answer line.');
+if(!confirm(`Add ${good.length} questions?${bad.length?` ${bad.length} will be skipped, starting: ${bad[0]}`:''}`))return;const{b,sub,k}=QF;
+save(s=>{s.qb||=[];good.forEach((x,i)=>s.qb.push({...x,id:Date.now()+i,b:+b,sub,k}))})}
+const qbDel=id=>{if(confirm('Delete this question?'))save(s=>{s.qb=s.qb.filter(q=>q.id!=id)})};
+let qbPool=()=>(S.qb||[]).filter(q=>(QF.pb===''||q.b==QF.pb)&&(!QF.ps||q.sub==QF.ps)&&(!QF.wrong||lastAtt(q.id)?.ok===false));
+function qbStart(){const l=qbPool().map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).slice(0,+QF.n||20).map(x=>x[1]);if(!l.length)return alert('No questions match.');P={id:Date.now(),l,i:0,c:0,at:Date.now(),done:null,tf:[]};render()}
+function qbMark(ans,ok){if(!P||P.done)return;const q=P.l[P.i],sec=Math.round((Date.now()-P.at)/1000),sid=P.id;P.done={ans,ok};if(ok)P.c++;
+save(s=>{(s.att||=[]).push({q:q.id,at:Date.now(),ans,ok,sec});const key=sid+'-'+q.b+'-'+q.sub;let e=s.pq.find(p=>p.id==key);if(!e)s.pq.push(e={id:key,b:q.b,sub:q.sub,type:'MCQ',n:0,c:0,note:'Question bank',d:now()});e.n++;if(ok)e.c++;if(!ok&&q.k)(s.t[q.k]||={st:0,rev:[]}).weak=true})}
+const qbTF=(i,v)=>{P.tf[i]=v;render()};
+const qbCheck=()=>{const q=P.l[P.i],a=[...q.a].map((_,i)=>P.tf[i]||'-').join('');if(a.includes('-'))return alert('Mark every statement T or F.');qbMark(a,a==q.a)};
+const qbNext=()=>{P.i++;P.done=null;P.tf=[];P.shown=false;P.at=Date.now();render()};
+const qbNote=id=>{const q=S.qb.find(q=>q.id==id),n=prompt('Your correction or explanation',q.my||'');if(n!==null)save(s=>{s.qb.find(q=>q.id==id).my=n})};
+function qbPlay(){const q=P.l[P.i];if(!q)return`<h2>Finished</h2><section>${P.c} of ${P.l.length} correct</section>${btn('Back to question bank','P=null;render()')}`;const d=P.done;
+let h=`<h2>Question ${P.i+1} of ${P.l.length}</h2>${btn('Exit','P=null;render()')}<section style="white-space:pre-line">${esc(q.q)}</section>`;
+if(q.type=='one')h+=q.o.map((o,i)=>{const L='ABCDE'[i];return`<button style="display:block;width:100%;text-align:left" onclick="qbMark('${L}',${L==q.a})">${d&&L==q.a?'✅ ':d&&L==d.ans?'❌ ':''}${L}. ${esc(o)}</button>`}).join('');
+if(q.type=='tf')h+=q.o.map((o,i)=>`<section>${'ABCDE'[i]}. ${esc(o)}<br>${['T','F'].map(v=>btn((P.tf[i]==v?'● ':'')+(v=='T'?'True':'False'),`qbTF(${i},'${v}')`)).join(' ')}${d?` <b>${q.a[i]==P.tf[i]?'✅':'❌'} ${q.a[i]=='T'?'True':'False'}</b>`:''}</section>`).join('')+(d?'':btn('Check answers','qbCheck()'));
+if(q.type=='th')h+=!P.shown?btn('Show answer','P.shown=true;render()'):`<section style="white-space:pre-line">${esc(q.a)}</section>${d?'':btn('I got it',"qbMark('self',true)")+' '+btn('I missed it',"qbMark('self',false)")}`;
+if(d)h+=`<section><b>${d.ok?'Correct':'Not quite'}</b><p>${esc(q.ex)}</p>${q.my?`<p>Your note: ${esc(q.my)}</p>`:''}${btn('Add note',`qbNote(${q.id})`)} ${btn('Next','qbNext()')}</section>`;return h}
+V.q=()=>{if(P)return qbPlay();const bl=BLOCKS.map((x,i)=>[i,x.n]),subs=['Anatomy','Physiology','Biochemistry','Pathophysiology'].map(x=>[x,x]),all_=S.qb||[],miss=all_.filter(q=>lastAtt(q.id)?.ok===false),sel=(k,o,extra='')=>`<select style="width:100%" onchange="QF.${k}=this.value;${extra}render()">${opts(o,QF[k])}</select>`;
+return`<h2>Question bank</h2><p>${all_.length} questions, ${miss.length} in your mistake notebook</p><section><h3>Practise</h3>${sel('pb',[['','All blocks'],...bl])}${sel('ps',[['','All subjects'],...subs])}<label><input type=checkbox ${QF.wrong?'checked':''} onchange="QF.wrong=this.checked;render()"> Only my mistakes</label><p>How many: <input type=number min=1 value="${QF.n}" onchange="QF.n=this.value"></p>${btn(`Start (${qbPool().length} available)`,'qbStart()')}</section>
+<details><summary>Add or paste questions</summary><p><small>Leave a blank line between questions.<br>Q: stem<br>A) option<br>B) option<br>Answer: B (or TFTFT for true/false)<br>Explanation: optional<br>For theory, give no options.</small></p>${sel('b',bl,"QF.k='';")}${sel('sub',subs)}${sel('k',[['','Any topic'],...all().filter(o=>o.b==QF.b).map(o=>[o.k,o.name])])}<textarea id=qbt rows=9 style="width:100%;box-sizing:border-box" placeholder="Paste here"></textarea>${btn('Add questions','qbImport()')}</details>
+<details><summary>Mistake notebook (${miss.length})</summary>${miss.map(q=>`<section>${esc(q.q)}<br><small>${esc(BLOCKS[q.b]?.n)}</small><p>Answer: ${esc(q.a)}</p>${q.my?`<p>${esc(q.my)}</p>`:''}${btn('Note',`qbNote(${q.id})`)}</section>`).join('')||'No mistakes waiting.'}</details>
+<details><summary>Manage questions (${all_.length})</summary>${all_.map(q=>`<section>${esc(q.q.slice(0,90))}<br>${btn('Delete',`qbDel(${q.id})`)}</section>`).join('')}</details>`};
+const qbLink='<p><a href=#q>Open question bank and mistake notebook</a></p>';
+const _p14=V.p;V.p=()=>_p14().replace('</h2>','</h2>'+qbLink);
+const _m14=V.m;V.m=()=>_m14().replace('<div class=menu>','<div class=menu><a href=#q>Question bank</a>');
+function diagnose(){const map={},ids={};(S.qb||[]).forEach(q=>{if(q.k)ids[q.id]=q.k});(S.att||[]).forEach(a=>{if(ids[a.q])(map[ids[a.q]]||=[]).push(a)});
+return all().map(o=>{const t=o.t,since=t.rec?.passed||0,sd=since?ymd(since):'',why=[];let score=0;const sig=(n,w)=>{score+=n;why.push(w)};
+if(t.st==3)sig(2,'marked Difficult');if(t.st==4)sig(1,'marked Needs revision');if(t.weak)sig(3,'could not recall it');if(t.und==1)sig(2,'poor understanding');if(t.conf==1)sig(1,'low confidence');
+const r=t.rev.at(-1);if(r?.rating=='Hard'&&r.d>sd)sig(1,'hard to recall');
+const h=(map[o.k]||[]).filter(a=>a.at>since),pc=l=>l.filter(a=>a.ok).length/l.length;
+if(h.length>=2&&pc(h)<.6)sig(h.length>=4?4:2,`${Math.round(pc(h)*100)}% on questions`);if(h.length>=6&&pc(h.slice(-3))<pc(h.slice(-6,-3)))sig(1,'scores falling');
+const d=due(t);if(d&&d<add(now(),-14))sig(1,'revision long overdue');
+return{...o,score,why,level:score>=4?'Critical':'Needs improvement'}}).filter(o=>o.score).sort((a,b)=>b.score-a.score||(b.t.pri||0)-(a.t.pri||0))}
+weak=diagnose;
+const rec=(k,fn)=>edit(k,t=>{t.rec||={s:[]};fn(t.rec,t)});
+const recStep=(k,n,on)=>rec(k,r=>{r.s[n]=on});
+const recGap=(k,v)=>rec(k,r=>{r.gap=v});
+const recPlan=k=>rec(k,r=>{r.retest=add(now(),3)});
+function passT(t){t.weak=false;if(t.und==1)t.und=2;if(t.conf==1)t.conf=2;t.rec={s:[],gap:t.rec?.gap,passed:Date.now()}}
+const recPass=k=>{if(confirm('Did you pass the retest without notes?'))edit(k,t=>{passT(t);if(t.st==3||t.st==4)t.st=5})};
+const recFail=k=>rec(k,(r,t)=>{r.s=[];delete r.retest;t.weak=true;t.visits=(t.visits||0)+1});
+const recMaster=k=>edit(k,t=>{passT(t);t.st=6});
+const recPractise=(b,k)=>{QF.pb=b;QF.ps='';QF.tk=k;QF.wrong=false;P=null;location.hash='#q'};
+const _pool=qbPool;qbPool=()=>_pool().filter(q=>!QF.tk||q.k==QF.tk);
+const _q15=V.q;V.q=()=>{const h=_q15();return!P&&QF.tk?h.replace('</h2>',()=>`</h2><p>Practising one topic only. ${btn('Show all topics',"QF.tk='';QF.pb='';render()")}</p>`):h};
+function wcard(o){const k=`ID(${o.b},${o.i})`,r=o.t.rec||{s:[]},steps=['Revisit the topic and find the gap','Active recall without notes','Attempt targeted questions','Review and explain mistakes'],n=(S.qb||[]).filter(q=>q.k==o.k).length,ready=steps.every((_,i)=>r.s[i]);
+return`<details class=tc style="--h:${o.level=='Critical'?'#ef4444':'#f59e0b'}" ${OPEN['w'+o.k]?'open':''} ontoggle="OPEN['w'+${k}]=this.open"><summary><i>${EM[o.b]||'📘'}</i><div><b>${esc(o.name)}</b><small>${o.level} · ${o.why.join(', ')}${o.t.imp?' · improving':''}</small></div></summary><div class=ctl>
+<input style="width:100%;box-sizing:border-box" placeholder="What exactly is the gap?" value="${esc(r.gap||'')}" onchange="recGap(${k},this.value)">${steps.map((s,i)=>`<p><label><input type=checkbox ${r.s[i]?'checked':''} onchange="recStep(${k},${i},this.checked)"> ${i+1}. ${s}</label></p>`).join('')}
+${n?btn(`Practise ${n} questions`,`recPractise(${o.b},${k})`):'<p><small>Tag questions with this topic in the question bank to practise here.</small></p>'}
+<p><b>5. Retest</b> ${r.retest?`on ${r.retest}`:''}</p>${!r.retest?(ready?btn('Schedule retest in 3 days',`recPlan(${k})`):'<small>Tick steps 1–4 to schedule it.</small>'):r.retest<=now()?btn('Passed',`recPass(${k})`)+' '+btn('Still weak',`recFail(${k})`):''}
+<p>${btn('Note',`note(${k})`)} ${btn('I revisited it',`edit(${k},t=>{t.visits=(t.visits||0)+1})`)} ${btn(o.t.imp?'Not improving':'Improving',`edit(${k},t=>{t.imp=!t.imp})`)} ${btn('Mastered',`recMaster(${k})`)}</p><small>Revisited ${o.t.visits||0} times. ${esc(o.t.note||'')}</small><p><a href=#b${o.b}>Open block</a></p></div></details>`}
+V.k=()=>{const w=diagnose(),keep=all().filter(o=>o.t.rec?.passed&&!w.some(x=>x.k==o.k));
+return`<h2>Weak topics</h2>${['Critical','Needs improvement'].map(l=>{const x=w.filter(o=>o.level==l);return`<h3>${l} (${x.length})</h3>${x.map(wcard).join('')||'<p>None.</p>'}`}).join('')}<details><summary>Maintenance (${keep.length})</summary>${keep.map(o=>`<p><a href=#b${o.b}>${esc(o.name)}</a><br><small>Recovered ${ymd(o.t.rec.passed)}. Keep to the normal revision cycle.</small></p>`).join('')||'Recovered topics appear here.'}</details>`};
+const PH=[['First coverage','Cover all topics and build understanding.',.45],['Consolidation','First revisions and difficult areas.',.25],['Exam preparation','Past questions, practicals, spotters, timed practice.',.2],['Final revision','Rapid recall, high-yield points, mistakes, mocks.',.1]];
+const cfgP=(s=S)=>{const p=s.cfg.plan||={};p.hrs||=Array(7).fill(+s.cfg.day||4);p.off||='';p.min||=90;p.pq||=[10,20,40,30];p.order||=[];return p};
+const wd=d=>(new Date(d+'T12:00').getDay()+6)%7;
+function sdays(a,b){const p=cfgP(),off=p.off.split(/[\s,]+/),l=[];for(let d=a,i=0;d<b&&i<1500;d=add(d,1),i++)if(+p.hrs[wd(d)]>0&&!off.includes(d))l.push(d);return l}
+const order=()=>{const o=cfgP().order.filter(b=>BLOCKS[b]);return[...o,...BLOCKS.map((_,i)=>i).filter(i=>!o.includes(i))]};
+const unread=()=>all().filter(o=>!done(o.t));
+function info(){const p=cfgP(),ex=S.cfg.exam,left=unread().length;if(!ex||ex<=now())return null;const st=p.start||now(),n=sdays(st,ex).length,el_=sdays(st,now()).length,rem=sdays(now(),ex),ends=[];PH.reduce((a,x)=>{ends.push(Math.ceil((a+x[2])*n));return a+x[2]},0);
+let ph=ends.findIndex(e=>el_<e);if(ph<0)ph=3;const span=ph?rem.length:Math.max(1,ends[0]-el_),base=p.base??left;
+return{ph,rem,ends,left,all:sdays(st,ex),pace:left?Math.ceil(left/Math.max(1,span)):0,off:rem[0]!=now(),diff:(base-left)-Math.min(base,Math.round(base*el_/Math.max(1,ends[0])))}}
+const _aw16=award;award=s=>{_aw16(s);const p=cfgP(s);if(s.cfg.exam&&p.exam!=s.cfg.exam){p.exam=s.cfg.exam;p.start=now();p.base=unread().length}};
+const plSet=(f,v,i)=>save(s=>{const p=cfgP(s);if(i===undefined)p[f]=v;else p[f][i]=+v||0});
+const plMove=(i,d)=>save(s=>{const o=order(),j=i+d;if(j<0||j>=o.length)return false;[o[i],o[j]]=[o[j],o[i]];cfgP(s).order=o});
+const plReset=()=>{if(confirm('Start measuring ahead or behind from today?'))save(s=>{const p=cfgP(s);p.start=now();p.base=unread().length})};
+V.e=()=>{const p=cfgP(),f=info();let h=`<h2>Exam planner</h2><section><p>Exam date<br><input type=date value="${S.cfg.exam}" onchange="save(s=>{s.cfg.exam=this.value})"></p></section>`;
+if(f){const need=f.pace*p.min/60,avg=p.hrs.reduce((a,b)=>a+ +b,0)/(p.hrs.filter(x=>x>0).length||1),rv=all().filter(o=>due(o.t)&&due(o.t)<=add(now(),7)).length;
+h+=`<section><b>Now: ${PH[f.ph][0]}</b><p>${f.rem.length} study days left · ${f.left} topics unread</p><p>${f.diff<0?`<span class=late>${-f.diff} topics behind schedule</span>`:f.diff?`${f.diff} topics ahead`:'On schedule'}</p><p>This week: about ${Math.min(f.left,f.pace*p.hrs.filter(x=>x>0).length)} new topics, ${rv} revisions, ${p.pq[f.ph]*p.hrs.filter(x=>x>0).length} past questions.</p><p>Daily: ${f.pace} topics (about ${need.toFixed(1)} h of reading), ${p.pq[f.ph]} questions.</p>${need>avg?`<p class=late>This needs more than your usual ${avg.toFixed(1)} h a day. Add time, or prioritise high-importance topics.</p>`:''}${btn('Reset ahead/behind from today','plReset()')}</section>
+<section><h3>Phases</h3>${PH.map((x,i)=>{const a=f.all[i?f.ends[i-1]:0],b=f.all[f.ends[i]-1];return`<p><b>${i+1}. ${x[0]}</b> ${a&&b&&a<=b?`(${a} to ${b})`:'(too little time)'}<br><small>${x[1]}</small></p>`}).join('')}</section>`}else h+='<p>Set a future exam date to build your plan.</p>';
+return h+`<details><summary>Study time and days off</summary><p><small>Hours available after classes and other commitments. Use 0 for a rest day.</small></p>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>`<label>${d} <input type=number min=0 style="width:70px" value="${p.hrs[i]}" onchange="plSet('hrs',this.value,${i})"></label> `).join('')}<p>Unavailable dates (YYYY-MM-DD, comma separated)<br><input style="width:100%" value="${esc(p.off)}" onchange="plSet('off',this.value)"></p><p>Minutes to read one topic<br><input type=number min=5 value="${p.min}" onchange="plSet('min',+this.value||90)"></p>${PH.map((x,i)=>`<p>${x[0]}: questions a day<br><input type=number min=0 value="${p.pq[i]}" onchange="plSet('pq',this.value,${i})"></p>`).join('')}</details>
+<details><summary>Block study order</summary>${order().map((b,i)=>`<p>${i+1}) ${esc(BLOCKS[b].n)}<br>${btn('↑ Up',`plMove(${i},-1)`)} ${btn('↓ Down',`plMove(${i},1)`)}</p>`).join('')}</details>`};
+const _m16=V.m;V.m=()=>_m16().replace('<div class=menu>','<div class=menu><a href=#e>Exam planner</a>');
+let FM={mode:'sw',pick:'0|Anatomy',k:''};
+const pom=()=>({w:25,sh:5,lg:15,cu:45,...S.cfg.pom}),brkLeft=()=>Math.max(0,(S.pb||0)-Date.now()),shown=()=>S.act?.limit?S.act.limit-el(S.act):el(S.act);
+function fStart(){const[b,sub]=FM.pick.split('|'),P0=pom(),m=FM.mode,limit=m=='pom'?P0.w*6e4:m=='cu'?P0.cu*6e4:0,k=FM.k;save(s=>{finish(s);s.brk=0;s.pb=0;s.act={b:+b,sub,k,mode:m,limit,start:Date.now(),run:Date.now(),acc:0}})}
+const fDiscard=()=>{if(confirm('Discard this session? It will not count.'))save(s=>{s.act=null})};
+const fSet=(f,v)=>save(s=>{s.cfg.pom={...pom(),[f]:Math.max(1,+v||1)}});
+const fSkip=()=>save(s=>{s.pb=0});
+let ending=false;
+setInterval(()=>{if(!S)return;const a=S.act;if(a?.limit&&el(a)>=a.limit&&!ending){ending=true;const m=a.mode;save(s=>{if(!s.act)return false;finish(s);if(m=='pom'){s.cycle=(s.cycle||0)+1;s.pb=Date.now()+(s.cycle%4?pom().sh:pom().lg)*6e4}}).then(()=>{ending=false;navigator.vibrate?.(600);alert(m=='pom'?'Study block done. Take your break.':'Time is up. Session saved.')})}
+if($('pbrk'))$('pbrk').textContent=S.pb>Date.now()?hms(brkLeft()):'Break over'},1000);
+V.t=()=>{const a=S.act,P0=pom(),[b]=FM.pick.split('|');const pc=a?(a.limit?el(a)/a.limit*100:part()):0;
+let h=`<div class=focus><h2>Focus</h2>`;
+if(a)h+=`<p>${esc(BLOCKS[a.b].n)}<br>${a.sub}</p>`;else h+=`<div class=tabs>${[['sw','Stopwatch'],['pom','Pomodoro'],['cu','Custom']].map(([m,n])=>`<button class="${FM.mode==m?'on':''}" onclick="FM.mode='${m}';render()">${n}</button>`).join('')}</div>
+<select id=pick style="width:100%" onchange="FM.pick=this.value;FM.k='';render()">${opts(BLOCKS.flatMap((x,i)=>[...new Set(x.t.map(p=>p[0]))].map(s=>[i+'|'+s,x.n+' ('+s+')'])),FM.pick)}</select><select style="width:100%" onchange="FM.k=this.value">${opts([['','Any topic'],...all().filter(o=>o.b+'|'+o.sub==FM.pick).map(o=>[o.k,o.name])],FM.k)}</select>`;
+h+=`<svg viewBox="0 0 120 120">${ring(52,0)}<circle id=arc cx="60" cy="60" r="52" fill="none" stroke="var(--a)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="${pc} 100" transform="rotate(-90 60 60)"/><text id=big x="60" y="66" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">${hms(a?shown():FM.mode=='sw'?0:(FM.mode=='pom'?P0.w:P0.cu)*6e4)}</text></svg>`;
+if(!a&&S.pb>Date.now())h+=`<p>Break: <b id=pbrk>${hms(brkLeft())}</b> ${btn('Skip','fSkip()')}</p>`;
+h+=a?`<button class=play onclick="pause()">${a.run?'Pause':'Resume'}</button> ${btn('Finish and save','stop()')} ${btn('Discard','fDiscard()')}`:'<button class=play onclick="fStart()">Start</button>';
+return h+`<p><small>Only study time is logged. 1 hour = 1 coin. Pomodoros completed: ${S.cycle||0}.</small></p><details><summary>Durations (minutes)</summary>${[['w','Pomodoro study'],['sh','Short break'],['lg','Long break (every 4th)'],['cu','Custom session']].map(([f,n])=>`<p>${n}<br><input type=number min=1 value="${P0[f]}" onchange="fSet('${f}',this.value)"></p>`).join('')}</details></div>`};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function ready(){const a=all(),cov=a.filter(o=>done(o.t)),qs=S.pq,pr=qs.filter(p=>/Practical|Spotter|ID|Steeple/.test(p.type)),nq=l=>l.reduce((n,p)=>n+p.n,0),ac=l=>pct(l.reduce((n,p)=>n+p.c,0),nq(l));
+const c=[['Coverage',30,pct(cov.length,a.length)],['Understanding',20,pct(a.reduce((n,o)=>n+[0,0,.5,1][o.t.und||0],0),a.length)],['Retention',20,pct(a.filter(o=>/Good|Easy/.test(o.t.rev.at(-1)?.rating)).length,cov.length)],['Question accuracy',20,nq(qs)>=20?ac(qs):null,'needs 20 questions'],['Practical and spotters',10,nq(pr)>=10?ac(pr):null,'needs 10 questions']],u=c.filter(x=>x[2]!==null);
+return{c,score:Math.round(u.reduce((n,x)=>n+x[1]*x[2],0)/u.reduce((n,x)=>n+x[1],0))}}
+V.a=()=>{const a=all(),r=ready(),days=n=>Array.from({length:n},(_,i)=>add(now(),-i)),on=d=>hrs(s=>ymd(s.start)==d),sumD=l=>l.reduce((n,d)=>n+on(d),0),d28=days(28),wdh=Array(7).fill(0);S.ses.forEach(s=>wdh[wd(ymd(s.start))]+=s.ms);
+const best=Math.max(...wdh)?['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][wdh.indexOf(Math.max(...wdh))]:'no data yet',p=cfgP(),planned=days(7).reduce((n,d)=>n+(p.off.includes(d)?0:+p.hrs[wd(d)]),0),rv=a.reduce((n,o)=>n+o.t.rev.length,0),od=a.filter(o=>due(o.t)&&due(o.t)<now()).length,rec_=a.flatMap(o=>o.t.rev).filter(x=>x.rating),cut=add(now(),-14),good=l=>l.length?pct(l.filter(x=>/Good|Easy/.test(x.rating)).length,l.length)+'%':'no data';
+const acl=l=>l.length?acc(l):'not attempted';
+return`<h2>Analytics</h2><section><h3>Readiness estimate: ${r.score}%</h3>${r.c.map(([n,w,v,why])=>v===null?`<p>${n}: not counted yet, ${why}</p>`:bar(`${n} (weight ${w})`,v,100)).join('')}<p><small>Weighted average of the parts counted. A study guide only, not a prediction of your exam result.</small></p></section>
+<section><h3>Study time</h3><p>Last 7 days: ${sumD(days(7)).toFixed(1)} h (planned ${planned} h)<br>Last 30 days: ${sumD(days(30)).toFixed(1)} h<br>Average session: ${S.ses.length?Math.round(hrs()*60/S.ses.length):0} min<br>Days studied in last 28: ${d28.filter(d=>on(d)>0).length}<br>Best day: ${best}</p>${[0,1,2,3].map(w=>{const h=sumD(d28.slice(w*7,w*7+7));return bar(w?w+' weeks ago (h)':'Last 7 days (h)',+h.toFixed(1),Math.max(+S.cfg.week||1,Math.ceil(h)))}).join('')}</section>
+<section><h3>Academic</h3><p>Coverage ${pct(a.filter(o=>done(o.t)).length,a.length)}% · Mastery ${pct(a.filter(o=>mastered(o.t)).length,a.length)}%<br>Revisions: ${rv} done, ${od} overdue<br>Good or Easy recall: ${good(rec_.filter(x=>x.d>=cut))} in last 14 days, ${good(rec_.filter(x=>x.d<cut))} before<br>Questions: ${acl(S.pq)}</p></section>
+<details><summary>By subject</summary>${[...new Set(a.map(o=>o.sub))].map(n=>{const l=a.filter(o=>o.sub==n);return`<p><b>${n}</b>: ${pct(l.filter(o=>done(o.t)).length,l.length)}% covered, ${hrs(s=>s.sub==n).toFixed(1)} h, ${acl(S.pq.filter(x=>x.sub==n))}</p>`}).join('')}</details>
+<details><summary>By block</summary>${BLOCKS.map((x,b)=>{const l=a.filter(o=>o.b==b);return`<p><b>${esc(x.n)}</b>: ${pct(l.filter(o=>done(o.t)).length,l.length)}% covered, ${acl(S.pq.filter(q=>q.b==b))}</p>`}).join('')}</details>`};
+const _m17=V.m;V.m=()=>_m17().replace('<div class=menu>','<div class=menu><a href=#a>Analytics</a>');
+let FC={b:0,sub:'Anatomy',k:'',show:false,q:'',again:[]};
+const SUBS=['Anatomy','Physiology','Biochemistry','Pathophysiology'];
+const picker=()=>`<select style="width:100%" onchange="FC.b=+this.value;FC.k='';render()">${opts(BLOCKS.map((x,i)=>[i,x.n]),FC.b)}</select><select style="width:100%" onchange="FC.sub=this.value">${opts(SUBS.map(x=>[x,x]),FC.sub)}</select><select style="width:100%" onchange="FC.k=this.value">${opts([['','Any topic'],...all().filter(o=>o.b==FC.b).map(o=>[o.k,o.name])],FC.k)}</select>`;
+const area=(i,p,r=2)=>`<textarea id=${i} rows=${r} style="width:100%;box-sizing:border-box" placeholder="${p}"></textarea>`;
+const dueCards=()=>(S.cards||[]).filter(c=>c.due<=now());
+function cardAdd(){const l=$('cbulk').value.split('\n').map(x=>x.split('|')).filter(x=>x.length>1&&x[0].trim()&&x[1].trim());if(!l.length)return alert('Use one card per line: front | back');const{b,sub,k}=FC;save(s=>{s.cards||=[];l.forEach(([f,...r],i)=>s.cards.push({id:Date.now()+i,b,sub,k,f:f.trim(),bk:r.join('|').trim(),due:now(),step:0}))})}
+const cardShow=()=>{FC.show=true;render()};
+function cardRate(id,r){FC.show=false;save(s=>{const c=s.cards.find(c=>c.id==id);if(!c)return false;const I=s.cfg.int,at=n=>I[Math.min(n,I.length-1)],st=c.step;
+const gap=r=='Again'?0:r=='Hard'?Math.max(1,Math.round(at(Math.max(0,st-1))*.6)):r=='Good'?at(st):Math.round(at(st+1)*1.3);c.step=r=='Again'?0:r=='Hard'?st:r=='Good'?st+1:st+2;c.due=add(now(),gap);c.seen=now();if(r=='Again'&&c.k)(s.t[c.k]||={st:0,rev:[]}).weak=true;if(r!='Again')(s.crev||={})[now()]=(s.crev[now()]||0)+1})}
+const cardDel=id=>{if(confirm('Delete this card?'))save(s=>{s.cards=s.cards.filter(c=>c.id!=id)})};
+V.f=()=>{const d=dueCards().sort((a,b)=>(a.seen==now())-(b.seen==now())),c=d[0],l=S.cards||[];
+return`<h2>Flashcards</h2><p>${d.length} due of ${l.length}</p>${c?`<section style="text-align:center;white-space:pre-line"><small>${esc(BLOCKS[c.b]?.n)} · ${esc(c.sub)}</small><h3>${esc(c.f)}</h3>${FC.show?`<p>${esc(c.bk)}</p>${['Again','Hard','Good','Easy'].map(r=>btn(r,`cardRate(${c.id},'${r}')`)).join(' ')}`:'<p><small>Answer from memory first.</small></p>'+btn('Show answer','cardShow()')}</section>`:'<section>Nothing due. Add cards below or come back tomorrow.</section>'}
+<details><summary>Add cards</summary><p><small>One card per line: front | back</small></p>${picker()}${area('cbulk','Question | Answer',6)}${btn('Add cards','cardAdd()')}</details><details><summary>Manage cards (${l.length})</summary>${l.map(c=>`<p>${esc(c.f)}<br><small>due ${c.due}</small> ${btn('Delete',`cardDel(${c.id})`)}</p>`).join('')}</details>`};
+const FF=[['f','Value or fact, with unit'],['ctx','Context or clinical significance'],['src','Source, edition and page'],['alt','Alternative values elsewhere'],['my','Your note or exam warning']];
+function factAdd(){const x=Object.fromEntries(FF.map(([k])=>[k,$('fa'+k).value.trim()]));if(!x.f)return alert('Enter the value or fact.');const{b,sub,k}=FC;save(s=>{(s.facts||=[]).push({...x,id:Date.now(),b,sub,k})})}
+const factDel=id=>{if(confirm('Delete this fact?'))save(s=>{s.facts=s.facts.filter(x=>x.id!=id)})};
+const factCard=id=>save(s=>{const x=s.facts.find(x=>x.id==id);if(!x||x.carded)return false;x.carded=true;(s.cards||=[]).push({id:Date.now(),b:x.b,sub:x.sub,k:x.k,f:'Recall: '+(x.ctx||BLOCKS[x.b].n),bk:x.f,due:now(),step:0})});
+V.g=()=>{const l=(S.facts||[]).filter(x=>(x.f+x.ctx+x.src+x.my+x.sub+BLOCKS[x.b]?.n).toLowerCase().includes(FC.q.toLowerCase()));
+return`<h2>Facts bank</h2><input placeholder="Search facts" value="${esc(FC.q)}" onchange="FC.q=this.value;render()"><details><summary>Add a fact</summary>${picker()}${FF.map(([k,n])=>area('fa'+k,n)).join('')}${btn('Save fact','factAdd()')}</details>${l.map(x=>`<section><b>${esc(x.f)}</b><br><small>${esc(BLOCKS[x.b]?.n)} · ${esc(x.sub)}</small>${FF.slice(1).filter(([k])=>x[k]).map(([k,n])=>`<p><small>${n}</small><br>${esc(x[k])}</p>`).join('')}${x.carded?'<small>Flashcard made</small>':btn('Make flashcard',`factCard(${x.id})`)} ${btn('Delete',`factDel(${x.id})`)}</section>`).join('')||'<p>No facts yet. Add values from your own trusted sources.</p>'}`};
+Object.assign(BON,{cards:.25,revs:.5,qs:.5,recover:1});
+const LB={cards:'Review 10 flashcards in a day',revs:'Complete 3 revisions in a day',qs:'Answer 20 bank questions in a day',recover:'Recover a weak topic'};
+const _aw18=award;award=s=>{_aw18(s);const B=bon(),d=now(),give=(k,why,c=0)=>{s.aw[k]||={why,coin:+c,at:Date.now()}};
+if((s.crev?.[d]||0)>=10)give('cd'+d,'10 flashcards on '+d,B.cards);
+if(Object.values(s.t).reduce((n,t)=>n+(t.rev||[]).filter(r=>r.d==d).length,0)>=3)give('rd'+d,'3 revisions on '+d,B.revs);
+if((s.att||[]).filter(a=>ymd(a.at)==d).length>=20)give('qd'+d,'20 questions on '+d,B.qs);
+for(const[k,t]of Object.entries(s.t))if(t.rec?.passed){give('rc'+k,'Recovered a weak topic',B.recover);give('A_rc','First weak topic recovered')}
+if((s.cards||[]).length>=50)give('A_fc','Card Maker: 50 flashcards')};
+const _x18=V.x;V.x=()=>_x18()+'<h3>Learning bonuses (coins)</h3>'+Object.entries(LB).map(([k,n])=>`<p>${n}<br><input type=number min=0 step=0.25 value="${bon()[k]}" onchange="setT('bon','${k}',this.value)"></p>`).join('');
+const _w18=V.w;V.w=()=>_w18().replace('</h2>',()=>`</h2><section><h3>Ways to earn</h3><p>1 study hour: 1 coin and 5 free minutes</p>${Object.entries(LB).map(([k,n])=>`<p>${n}: ${bon()[k]} coins</p>`).join('')}</section>`);
+const _d18=V.d;V.d=()=>{const n=dueCards().length;return _d18().replace('<section class=hero>',()=>(n?`<div class=plan><a href=#f>${n} flashcards due</a></div>`:'')+'<section class=hero>')};
+const _m18=V.m;V.m=()=>_m18().replace('<div class=menu>','<div class=menu><a href=#f>Flashcards</a><a href=#g>Facts bank</a>');
 idb().then(async d=>{db=d;await keepOld();return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
