@@ -57,7 +57,7 @@ x(){const c=S.cfg,f=(k,l,t)=>`<p>${l}<br><input type=${t} value="${esc(c[k])}" o
 const setInt=v=>{const a=v.split(',').map(Number);if(a.every(n=>n>0&&Number.isInteger(n)))save(s=>{s.cfg.int=a});else alert('Use whole numbers, e.g. 1,3,7,14,30')};
 const wipe=f=>{if(prompt('This deletes data. Type DELETE to confirm.')=='DELETE')save(f)};
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,exported:new Date().toISOString()})],{type:'application/json'}));a.download='mb-backup-'+now()+'.json';a.click()}
-const restore=o=>{if(!valid(o))return alert('Not a valid backup. Nothing changed.');if(confirm('Replace current data with this backup?'))save(s=>{Object.assign(s,o)})};
+const restore=o=>{if(!valid(o))return alert('Not a valid backup. Nothing changed.');if(confirm('Replace current data with this backup?'))save(s=>{for(const k in s)delete s[k];Object.assign(s,fresh(),o)})};
 async function imp(f){try{restore(JSON.parse(await f.text()))}catch(e){alert('Could not read that file. Nothing changed.')}}
 let BK=[];function baks(){const g=db.transaction('k').objectStore('k').get('bak');g.onsuccess=()=>{BK=g.result||[];$('bk').innerHTML=BK.map((b,i)=>btn('Restore '+new Date(b.at).toLocaleString(),`restore(BK[${i}].s)`)).join('')}}
 function render(){const h=location.hash.slice(1)||'d',a=S.act;document.body.className=S.cfg.light?'light':'';
@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v19');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v20');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 19</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 20</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -196,7 +196,7 @@ let tab=0,tabFor;
 function tabs(m,h){if(tabFor!==h){tabFor=h;tab=0}let cur=-1;[...m.children].forEach(e=>{const t=(e.tagName=='H3'?e.textContent:e.tagName=='DETAILS'&&!e.classList.contains('tc')?e.querySelector('summary').textContent:'');if(t)cur=/PQ|Past/.test(t)?1:/session|target|Edit|Reset/i.test(t)?2:0;if(cur>=0)e.hidden=cur!=tab});
 m.querySelector('h3')?.insertAdjacentHTML('beforebegin',`<div class=tabs>${['Topics','PQs','More'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};render()">${n}</button>`).join('')}</div>`)}
 const _r9=render;render=()=>{_r9();if(!S.cfg.skin){save(s=>{s.cfg.skin=1;s.cfg.light=true});return}const h=location.hash.slice(1)||'d',m=$('m');
-const on=h[0]=='b'?'s':'pcwkxqeafghijno'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
+const on=h[0]=='b'?'s':'pcwkxqeafghijnoul'.includes(h)?'m':h;document.querySelectorAll('nav a').forEach(a=>a.className=a.hash[1]==on?'on':'');
 if(h=='t')$('bar').innerHTML='';if(h[0]=='b')tabs(m,h);
 if(h=='d'){const s=m.querySelectorAll('section');s[1]?.classList.add('cont');s[2]?.classList.add('dark')}};
 setInterval(()=>{if(S?.act&&$('big')&&$('arc')){$('big').textContent=hms(shown());$('arc').setAttribute('stroke-dasharray',(S.act.limit?el(S.act)/S.act.limit*100:part())+' 100')}},1000);
@@ -426,5 +426,36 @@ const _x19=V.x;V.x=()=>{const l=S.cfg.look||{};return _x19()+`<h3>Appearance</h3
 const _d19=V.d;V.d=()=>{const up=events().filter(e=>e.d>=now()&&e.d<=add(now(),14));return _d19()+(up.length?`<section><h3>Coming up</h3>${up.map(evRow).join('')}</section>`:'')};
 const _m19=V.m;V.m=()=>_m19().replace('<div class=menu>','<div class=menu>'+[['h','Mock exam'],['i','Spotters'],['j','Academic calendar'],['o','Bookmarks'],['n','Weekly report']].map(([h,n])=>`<a href=#${h}>${n}</a>`).join(''));
 const _r19=render;render=()=>{_r19();const l=S.cfg.look||{},r=document.body;if(r.style){r.style.fontSize=(l.fs||16)+'px';if(AC[l.ac])r.style.setProperty('--a',AC[l.ac]);else r.style.removeProperty('--a')}for(const k in WID)if(l['no'+k])r.className+=' no'+k};
+/* session history: edit or delete, with the original length kept */
+const tname=k=>all().find(o=>o.k==k)?.name||'';
+const local=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+let ES={};
+function sEdit(id){const x=S.ses.find(s=>s.id==id);if(!x)return;ES={id,pick:x.b+'|'+x.sub,k:x.k||''};$('ov')?.remove();const d=document.createElement('div');d.id='ov';d.innerHTML=`<div><h3>Edit session</h3>Start<input id=est type=datetime-local style="width:100%" value="${local(x.start)}">Minutes studied<input id=emin type=number min=1 style="width:100%" value="${+(x.ms/6e4).toFixed(2)}">Block and subject<select style="width:100%" onchange="ES.pick=this.value;ES.k='';$('ek').innerHTML=sTopics()">${opts(BLOCKS.flatMap((b,i)=>SUBS.concat([...new Set(b.t.map(p=>p[0]))]).filter((v,j,a)=>a.indexOf(v)==j).map(s=>[i+'|'+s,b.n+' ('+s+')'])),ES.pick)}</select>Topic<select id=ek style="width:100%" onchange="ES.k=this.value">${sTopics()}</select>Note<input id=eno style="width:100%" value="${esc(x.note||'')}"><button onclick="sSave()">Save changes</button><button onclick="sDel()">Delete session</button><button onclick="closeR()">Cancel</button></div>`;document.body.appendChild(d)}
+const sTopics=()=>opts([['','Any topic'],...all().filter(o=>o.b==ES.pick.split('|')[0]).map(o=>[o.k,o.name])],ES.k);
+function sSave(){const start=new Date($('est').value).getTime(),ms=Math.round(+$('emin').value*6e4),note=$('eno').value,[b,sub]=ES.pick.split('|'),{id,k}=ES,x=S.ses.find(s=>s.id==id);
+if(!(ms>0&&ms<=864e5&&start+ms<=Date.now()+6e4))return alert('Check the start time and minutes. A session cannot be in the future or over 24 hours.');
+const moved=Math.abs(start-x.start)>6e4||Math.abs(ms-x.ms)>1e3;
+if(moved&&S.ses.some(s=>s.id!=id&&start<s.start+s.ms&&s.start<start+ms))return alert('That overlaps another session.');
+closeR();save(s=>{const y=s.ses.find(s=>s.id==id);if(moved){y.was??=y.ms;y.start=start;y.ms=ms;y.end=start+ms}Object.assign(y,{b:+b,sub,k,note})})}
+function sDel(){if(!confirm('Delete this session? Its study time, coins and free minutes are removed.'))return;const id=ES.id;closeR();save(s=>{s.ses=s.ses.filter(x=>x.id!=id)})}
+V.l=()=>`<h2>Study sessions</h2>${S.ses.slice().sort((a,b)=>b.start-a.start).map(x=>`<section><b>${new Date(x.start).toLocaleString()}</b><br>${hms(x.ms)} · ${esc(BLOCKS[x.b]?.n)} · ${esc(x.sub)}${x.k?'<br>'+esc(tname(x.k)):''}<br><small>${esc(x.note||'')}${x.was?` Edited, originally ${hms(x.was)}.`:''}</small><br>${btn('Edit or delete',`sEdit(${x.id})`)}</section>`).join('')||'<p>No sessions yet.</p>'}`;
+/* browse: the same topic records seen four ways */
+const EX=['MCQ','Theory','Practical','Spotter'];let BV='System';
+const exOf=o=>[...new Set([...(o.t.ex||[]),...(S.qb||[]).filter(q=>q.k==o.k).map(q=>q.type=='th'?'Theory':'MCQ')])];
+const exSet=(k,n,on)=>edit(k,t=>{t.ex=(t.ex||[]).filter(x=>x!=n);if(on)t.ex.push(n)});
+V.u=()=>{const a=all(),G_=BV=='System'?BLOCKS.map((x,b)=>[x.n,a.filter(o=>o.b==b)]):BV=='Subject'?[...new Set(a.map(o=>o.sub))].map(n=>[n,a.filter(o=>o.sub==n)]):BV=='Exam type'?[...EX.map(n=>[n,a.filter(o=>exOf(o).includes(n))]),['Not tagged yet',a.filter(o=>!exOf(o).length)]]:[['Overdue',o=>due(o.t)&&due(o.t)<now()],['Due today',o=>due(o.t)==now()],['Next 7 days',o=>due(o.t)>now()&&due(o.t)<=add(now(),7)],['Later',o=>due(o.t)>add(now(),7)],['Not scheduled yet',o=>!due(o.t)]].map(([n,f])=>[n,a.filter(f)]);
+return`<h2>Browse topics</h2><div class=chips>${['System','Subject','Exam type','Schedule'].map(n=>`<button class="${BV==n?'on':''}" onclick="BV='${n}';render()">${n}</button>`).join('')}</div>${BV=='Exam type'?'<p><small>Tag topics on their cards. Questions linked to a topic tag it automatically.</small></p>':''}${G_.map(([n,l])=>`<details ${OPEN['u'+n]?'open':''} ontoggle="OPEN['u'+this.dataset.n]=this.open" data-n="${esc(n)}"><summary>${esc(n)} (${l.length})</summary>${l.map(o=>`<button style="display:block;width:100%;text-align:left;border-radius:14px" onclick="go(${o.b},${o.i})">${esc(o.name)}</button>`).join('')}</details>`).join('')}`};
+const _tc20=tc;tc=(o,w)=>_tc20(o,w).replace(/<\/div><\/details>$/,()=>`<p><small>Examined as</small><br>${EX.map(n=>`<label><input type=checkbox ${(o.t.ex||[]).includes(n)?'checked':''} onchange="exSet(ID(${o.b},${o.i}),'${n}',this.checked)"> ${n}</label> `).join('')}</p></div></details>`);
+/* labelled structures on spotter pictures: tap to drop a numbered pin */
+let LAB=null;
+async function labOpen(id){LAB={id,img:await idbGet('img'+id)};render()}
+function pinAdd(e){const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100,t=(prompt('Name of this structure')||'').trim();const id=LAB?.id;if(t)save(s=>{const p=s.spot.find(p=>p.id==id);if(p)(p.pins||=[]).push({x,y,t})})}
+const pinUndo=()=>{const id=LAB?.id;save(s=>{s.spot.find(p=>p.id==id)?.pins?.pop()})};
+const pinned=(img,pins=[],tap='')=>`<div style="position:relative"><img src="${img||''}" ${tap} style="width:100%;display:block;border-radius:16px">${pins.map((p,i)=>`<span style="position:absolute;left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%);background:#e11d48;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;pointer-events:none">${i+1}</span>`).join('')}</div>`;
+const names=(p=[])=>p.map((x,i)=>`<br>${i+1}. ${esc(x.t)}`).join('');
+const _i20=V.i;V.i=()=>{if(LAB){const p=S.spot.find(p=>p.id==LAB.id)||{};return`<h2>Label structures</h2><p>Tap the picture where a structure is.</p>${pinned(LAB.img,p.pins,'onclick="pinAdd(event)"')}<p>${names(p.pins)}</p>${btn('Remove last label','pinUndo()')} ${btn('Done','LAB=null;render()')}`}
+if(SP){const x=SP.l[SP.i];if(x)return _i20().replace(/<img [^>]*>/,()=>pinned(SP.img,x.pins)).replace('</b><br>',()=>'</b>'+names(x.pins)+'<br>')}
+return _i20()+((S.spot||[]).length?'<h3>Label structures</h3>'+S.spot.map(x=>btn(esc(x.ans.slice(0,30))+` (${(x.pins||[]).length} labels)`,`labOpen(${x.id})`)).join(' '):'')};
+const _m20=V.m;V.m=()=>_m20().replace('<div class=menu>','<div class=menu><a href=#u>Browse topics</a><a href=#l>Edit study sessions</a>');
 idb().then(async d=>{db=d;await keepOld();return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
