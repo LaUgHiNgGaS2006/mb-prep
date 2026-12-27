@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v21');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v22');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 21</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 22</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -420,9 +420,9 @@ exp=async()=>{const imgs={};for(const x of S.spot||[])imgs[x.id]=await idbGet('i
 imp=async f=>{try{const{imgs,...o}=JSON.parse(await f.text());if(valid(o))for(const k in imgs||{})await idbPut('img'+k,imgs[k]);restore(o)}catch(e){alert('Could not read that file. Nothing changed.')}};
 async function verify(f){try{const o=JSON.parse(await f.text());alert(valid(o)?`Valid backup from ${o.exported||'unknown date'}: ${o.ses.length} sessions, ${Object.keys(o.t).length} topic records, ${(o.qb||[]).length} questions, ${(o.cards||[]).length} cards, ${Object.keys(o.imgs||{}).length} pictures.`:'Not a valid backup.')}catch(e){alert('That file is damaged or not a backup.')}}
 /* appearance */
-const AC={Teal:'',Violet:'#8b5cf6',Coral:'#e5604f',Blue:'#3b82f6'},WID={hero:'Progress rings',plan:'Priorities',tiles:'Summary tiles',dark:'Study chart'};
+const AC={'Deep blue':'',Violet:'#8b5cf6',Coral:'#e5604f',Blue:'#3b82f6'},WID={hero:'Progress rings',plan:'Priorities',tiles:'Summary tiles',dark:'Study chart'};
 const look=(f,v)=>save(s=>{(s.cfg.look||={})[f]=v});
-const _x19=V.x;V.x=()=>{const l=S.cfg.look||{};return _x19()+`<h3>Appearance</h3><p>Accent colour<br><select onchange="look('ac',this.value)">${opts(Object.keys(AC).map(x=>[x,x]),l.ac||'Teal')}</select></p><p>Text size<br><select onchange="look('fs',this.value)">${opts([['16','Normal'],['18','Large'],['20','Extra large']],l.fs||'16')}</select></p><p>Show on Home</p>${Object.entries(WID).map(([k,n])=>`<label style="display:block"><input type=checkbox ${l['no'+k]?'':'checked'} onchange="look('no${k}',!this.checked)"> ${n}</label>`).join('')}<h3>Check a backup file</h3><p><small>Reads the file without changing your data.</small><br><input type=file accept=.json onchange="verify(this.files[0])"></p>`};
+const _x19=V.x;V.x=()=>{const l=S.cfg.look||{};return _x19()+`<h3>Appearance</h3><p>Accent colour<br><select onchange="look('ac',this.value)">${opts(Object.keys(AC).map(x=>[x,x]),l.ac||'Deep blue')}</select></p><p>Text size<br><select onchange="look('fs',this.value)">${opts([['16','Normal'],['18','Large'],['20','Extra large']],l.fs||'16')}</select></p><p>Show on Home</p>${Object.entries(WID).map(([k,n])=>`<label style="display:block"><input type=checkbox ${l['no'+k]?'':'checked'} onchange="look('no${k}',!this.checked)"> ${n}</label>`).join('')}<h3>Check a backup file</h3><p><small>Reads the file without changing your data.</small><br><input type=file accept=.json onchange="verify(this.files[0])"></p>`};
 const _d19=V.d;V.d=()=>{const up=events().filter(e=>e.d>=now()&&e.d<=add(now(),14));return _d19()+(up.length?`<section><h3>Coming up</h3>${up.map(evRow).join('')}</section>`:'')};
 const _m19=V.m;V.m=()=>_m19().replace('<div class=menu>','<div class=menu>'+[['h','Mock exam'],['i','Spotters'],['j','Academic calendar'],['o','Bookmarks'],['n','Weekly report']].map(([h,n])=>`<a href=#${h}>${n}</a>`).join(''));
 const _r19=render;render=()=>{_r19();const l=S.cfg.look||{},r=document.body;if(r.style){r.style.fontSize=(l.fs||16)+'px';if(AC[l.ac])r.style.setProperty('--a',AC[l.ac]);else r.style.removeProperty('--a')}for(const k in WID)if(l['no'+k])r.className+=' no'+k};
@@ -476,5 +476,9 @@ const libGo=i=>{BV=LIB[i][0];go_('u')};
 const _s21=V.s;V.s=()=>{const h=_s21();return q||G.sub||G.st!==''||G.sort?h:h.replace('</h2>',()=>`</h2><h3>Study library</h3><div class=tiles>${LIB.map(([n,e,d],i)=>`<a onclick="libGo(${i})"><b>${e}</b>By ${n.toLowerCase()}<br><small>${d}</small></a>`).join('')}</div>`)};
 const ICN={u:'🗂️',l:'⏱️',h:'🧾',i:'🔬',j:'📅',o:'🔖',n:'📈',f:'🃏',g:'📚',a:'📊',e:'🧭',q:'❓',p:'📋',c:'🗓️',w:'🏆',k:'🧠',x:'⚙️'};
 const _m21=V.m;V.m=()=>_m21().replace(/<a href=#(\w)>/g,(m,h)=>`<a href=#${h}><span>${ICN[h]||'•'}</span>`);
+const cdText=()=>{const ms=new Date(S.cfg.exam+'T'+(S.cfg.etime||'00:00'))-Date.now();if(!(ms>0))return'Exam time is here';const s=ms/1000|0;return[[s/86400|0,'days'],[s/3600%24|0,'hrs'],[s/60%60|0,'min'],[s%60,'sec']].map(([v,n])=>`<span><b>${String(v).padStart(2,'0')}</b><small>${n}</small></span>`).join('')};
+const _d22=V.d;V.d=()=>S.cfg.exam?_d22().replace(/<h2 style="margin:4px 0">[\s\S]*?<\/h2>/,()=>`<div id=cd class=count>${cdText()}</div>`):_d22();
+setInterval(()=>{if(S?.cfg.exam&&$('cd'))$('cd').innerHTML=cdText()},1000);
+const _x22=V.x;V.x=()=>_x22()+`<h3>Exam start time</h3><input type=time value="${S.cfg.etime||'00:00'}" onchange="save(s=>{s.cfg.etime=this.value})">`;
 idb().then(async d=>{db=d;await keepOld();return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
