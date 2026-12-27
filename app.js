@@ -166,14 +166,14 @@ onerror=(m,f,l)=>{alert('App error: '+m+' (line '+l+'). Please screenshot this.'
 onunhandledrejection=e=>alert('App error: '+e.reason+'. Please screenshot this.');
 async function check(){const r=[],t=async(n,f)=>{try{r.push((await f()?'✅ ':'❌ ')+n)}catch(e){r.push('❌ '+n+': '+esc(e.message))}};$('chk').textContent='Checking…';
 await t('Progress can be saved and read back',async()=>{await save(s=>{s.check=Date.now()});return new Promise(y=>{const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>y(Date.now()-g.result.check<5000)})});
-await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v20');return(await c.keys()).length>=7});
+await t('All app files are stored for offline use',async()=>{const c=await caches.open('mb-v21');return(await c.keys()).length>=7});
 await t('Offline service is running',()=>!!navigator.serviceWorker?.controller);
 await t('Opened as an installed app',()=>matchMedia('(display-mode: standalone)').matches);
 await t('Phone agreed to protect storage',()=>navigator.storage?.persisted());
 await t('All 270 original topics are present',()=>JSON.parse(ORIG).slice(0,24).reduce((n,b)=>n+b.t.length,0)==270);
 await t('Paused time is not counted',()=>el({acc:6e4,run:0})==6e4);
 await t('Running time is counted from the clock',()=>Math.abs(el({acc:0,run:Date.now()-12e4})-12e4)<1000);
-$('chk').innerHTML=r.join('<br>')+'<p>Version 20</p>'}
+$('chk').innerHTML=r.join('<br>')+'<p>Version 21</p>'}
 const _x7=V.x;V.x=()=>'<h2>Check my app</h2>'+btn('Run check','check()')+'<div id=chk></div>'+_x7();
 const IC={d:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',s:'M4 5h7v14H4zM13 5h7v14h-7z',r:'M20 12a8 8 0 1 1-3-6M17 2v5h-5',p:'M5 3h14v18H5zM8 12l3 3 5-6',c:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',w:'M12 3l3 6 6 1-4 4 1 7-6-3-6 3 1-7-4-4 6-1z',x:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 document.querySelectorAll('nav a').forEach(a=>a.insertAdjacentHTML('afterbegin',`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[a.hash[1]]}"/></svg>`));
@@ -457,5 +457,24 @@ const _i20=V.i;V.i=()=>{if(LAB){const p=S.spot.find(p=>p.id==LAB.id)||{};return`
 if(SP){const x=SP.l[SP.i];if(x)return _i20().replace(/<img [^>]*>/,()=>pinned(SP.img,x.pins)).replace('</b><br>',()=>'</b>'+names(x.pins)+'<br>')}
 return _i20()+((S.spot||[]).length?'<h3>Label structures</h3>'+S.spot.map(x=>btn(esc(x.ans.slice(0,30))+` (${(x.pins||[]).length} labels)`,`labOpen(${x.id})`)).join(' '):'')};
 const _m20=V.m;V.m=()=>_m20().replace('<div class=menu>','<div class=menu><a href=#u>Browse topics</a><a href=#l>Edit study sessions</a>');
+IC.m='M4 20h16M7 16v-4M12 16V9M17 16V5';
+document.querySelectorAll('nav a').forEach(a=>{const h=a.hash[1],n={d:'Home',s:'Study',t:'Focus',r:'Revision',m:'More'}[h];a.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[h]}"/></svg>${n}`});
+const _d21=V.d;V.d=()=>{const a=all(),t=now(),cov=pct(a.filter(o=>done(o.t)).length,a.length),days=S.cfg.exam?Math.round((new Date(S.cfg.exam)-new Date(t))/864e5):null,wk=S.pq.filter(p=>p.d>=add(t,-6)),nq=wk.reduce((n,p)=>n+p.n,0),acr=nq?pct(wk.reduce((n,p)=>n+p.c,0),nq)+'%':'–',dueN=a.filter(o=>due(o.t)&&due(o.t)<=t).length;
+const lb=S.act?.b??S.ses.at(-1)?.b,b=BLOCKS[lb]?lb:null,bl=a.filter(o=>o.b==b),bd=bl.filter(o=>done(o.t)).length;
+const COL={'Overdue revision':['Overdue','#ef4444'],'Revision due':['Due','#f97316'],'Weak topic':['Weak','#f59e0b'],'Finish reading':['Priority','#8b5cf6'],'New topic':['Priority','#8b5cf6']};
+const pr=plan().replace(/<small>([^<·]+) · /g,(m,w)=>{const[n,c]=COL[w]||[w,'#3b82f6'];return`<span class=tag style="color:${c};background:${c}22">${n}</span><small>`});
+const rvd=a.reduce((n,o)=>n+o.t.rev.filter(r=>r.d==t).length,0),f=info(),M=[['New topics',a.filter(o=>o.t.read==t).length,f?.off?0:2],['Revisions',rvd,Math.min(2,rvd+dueN)],['Past questions',S.pq.filter(p=>p.d==t).reduce((n,p)=>n+p.n,0),f?.off?0:f?cfgP().pq[f.ph]:30]],act=M.filter(x=>x[2]>0),fc=dueCards().length,up=events().filter(e=>e.d>=t&&e.d<=add(t,14));
+const tile=(h,v,l,c)=>`<a href=#${h}><b style="color:${c}">${v}</b>${l}</a>`;
+return`<div class=plan><small>MEDBOARD PREP</small><h2 style="margin:4px 0">${days===null?'<a href=#e>Set your exam date</a>':days>=0?days+' days left':'Exam date passed'}</h2>${bar('Preparation progress (topics covered)',cov,100)}</div>${pr}
+<div class=tiles>${tile('a',hrs(s=>ymd(s.start)==t).toFixed(1)+' h',`Study time today<br><small>Target: ${S.cfg.day} h</small>`,'#16a34a')}${tile('p',acr,'PQ accuracy<br><small>Last 7 days</small>','var(--f)')}${tile('r',dueN,'Revisions due','#f97316')}${tile('k',weak().length,'Weak topics','#ef4444')}</div>
+<div class=plan><h3>Continue where you stopped</h3>${b===null?'<a class=big href=#s>Choose a block</a>':`<p>${esc(BLOCKS[b].n)}</p>${bar('Topics completed',bd,bl.length)}<a class=big href=#b${b}>Resume studying</a>`}</div>
+<div class=plan><h3>Daily mission</h3>${act.map(([n,v,g])=>bar(n,Math.min(v,g),g)).join('')}<small>${act.length?`${act.filter(x=>x[1]>=x[2]).length} of ${act.length} tasks done`:'Rest day. Nothing scheduled.'}</small></div>
+${fc?`<div class=plan><a href=#f>${fc} flashcards due</a></div>`:''}${up.length?`<div class=plan><h3>Coming up</h3>${up.map(evRow).join('')}</div>`:''}
+<details ${OPEN.more?'open':''} ontoggle="OPEN.more=this.open"><summary>Rings, charts and history</summary>${_d21().replace(plan(),'')}</details>`};
+const LIB=[['System','🫀','Cardiovascular, renal and more'],['Subject','📖','Anatomy, Physiology and more'],['Exam type','📝','MCQ, theory, practical, spotter'],['Schedule','🗓️','Today, upcoming and overdue']];
+const libGo=i=>{BV=LIB[i][0];go_('u')};
+const _s21=V.s;V.s=()=>{const h=_s21();return q||G.sub||G.st!==''||G.sort?h:h.replace('</h2>',()=>`</h2><h3>Study library</h3><div class=tiles>${LIB.map(([n,e,d],i)=>`<a onclick="libGo(${i})"><b>${e}</b>By ${n.toLowerCase()}<br><small>${d}</small></a>`).join('')}</div>`)};
+const ICN={u:'🗂️',l:'⏱️',h:'🧾',i:'🔬',j:'📅',o:'🔖',n:'📈',f:'🃏',g:'📚',a:'📊',e:'🧭',q:'❓',p:'📋',c:'🗓️',w:'🏆',k:'🧠',x:'⚙️'};
+const _m21=V.m;V.m=()=>_m21().replace(/<a href=#(\w)>/g,(m,h)=>`<a href=#${h}><span>${ICN[h]||'•'}</span>`);
 idb().then(async d=>{db=d;await keepOld();return save()}).catch(e=>{$('m').textContent='Storage unavailable: '+e});
 navigator.storage?.persist?.();navigator.serviceWorker?.register('sw.js');
